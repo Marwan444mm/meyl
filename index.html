@@ -1,0 +1,1672 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05080f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ميل">
+<title>ميل</title>
+<style>
+  :root{ --bg:#05080f; --ink:#eaf3ff; --dim:#8ba0bd; --hot:#5ce1ff; --bad:#ff5f6d; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;
+    color:var(--ink); user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  #app{position:fixed;inset:0;overflow:hidden;}
+  #c{position:absolute;inset:0;width:100%;height:100%;display:block;}
+
+  .hud{position:absolute;inset:0;pointer-events:none;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;}
+  .row{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:nowrap;}
+  .row.bottom{margin-top:auto;}
+  .pill{
+    background:rgba(12,22,38,.72);border:1px solid rgba(92,225,255,.22);
+    border-radius:999px;padding:4px 9px;font-size:12px;font-weight:600;white-space:nowrap;flex:0 0 auto;
+    backdrop-filter:blur(6px);white-space:nowrap;
+  }
+  .pill b{color:var(--hot);font-variant-numeric:tabular-nums;font-size:15px;}
+  .bar{height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#5ce1ff,#ffb35c,#ff5f6d);transition:width .2s linear;}
+  #comboPill{transition:transform .12s ease;}
+  #comboPill.pop{transform:scale(1.22);}
+  .newrec{display:none;font-size:15px;font-weight:800;color:#7cffc9;letter-spacing:1px;margin-bottom:6px;
+    text-shadow:0 0 18px rgba(124,255,201,.6);}
+  .newrec.on{display:block;}
+  .lives{font-size:18px;letter-spacing:2px;color:var(--bad);text-shadow:0 0 10px rgba(255,95,109,.5);}
+  .lives .gone{color:rgba(255,255,255,.16);text-shadow:none;}
+  .mini{
+    pointer-events:auto;background:rgba(12,22,38,.72);color:var(--dim);
+    border:1px solid rgba(255,255,255,.14);border-radius:999px;
+    padding:5px 9px;font-size:11px;font-family:inherit;font-weight:600;white-space:nowrap;
+  }
+  .mini:active{background:rgba(92,225,255,.18);color:#fff;}
+
+  .overlay{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:radial-gradient(circle at 50% 45%,rgba(8,16,28,.72),rgba(4,6,12,.94));
+    text-align:center;transition:opacity .2s ease;
+  }
+  .overlay.hide{opacity:0;pointer-events:none;}
+  .card{max-width:420px;width:100%;}
+  .card h1{font-size:40px;margin:0 0 6px;letter-spacing:2px;font-weight:800;
+    background:linear-gradient(180deg,#ffffff,#5ce1ff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .card p{margin:0 0 18px;color:var(--dim);font-size:15px;line-height:1.6;}
+  .go{
+    display:inline-block;border:0;border-radius:999px;padding:15px 44px;font-size:18px;font-weight:800;
+    font-family:inherit;color:#04121a;background:linear-gradient(180deg,#7ff0ff,#37c8ee);
+    box-shadow:0 10px 30px rgba(60,200,255,.32);cursor:pointer;
+  }
+  .go:active{transform:translateY(1px);}
+  .fine{margin-top:14px;font-size:12px;color:#6d809c;line-height:1.7;}
+  .count{font-size:88px;font-weight:800;line-height:1;color:#fff;text-shadow:0 0 40px rgba(92,225,255,.55);font-variant-numeric:tabular-nums;}
+  .stat{display:flex;justify-content:center;gap:26px;margin:14px 0 20px;font-size:14px;color:var(--dim);}
+  .stat b{display:block;font-size:28px;color:#fff;margin-top:2px;font-variant-numeric:tabular-nums;}
+  .toast{
+    position:absolute;left:50%;top:20%;transform:translate(-50%,0);
+    background:rgba(8,18,32,.86);border:1px solid rgba(92,225,255,.3);border-radius:14px;
+    padding:10px 20px;font-weight:700;font-size:16px;opacity:0;transition:opacity .3s ease, transform .3s ease;
+    pointer-events:none;white-space:nowrap;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,-8px);}
+  .toast.bad{border-color:rgba(255,95,109,.5);color:#ffd7da;}
+
+  .sens{display:flex;align-items:center;gap:5px;pointer-events:auto;
+    background:rgba(12,22,38,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 9px;}
+  .sens span{font-size:10px;color:var(--dim);font-weight:700;white-space:nowrap;}
+  .sens input{-webkit-appearance:none;appearance:none;width:66px;height:3px;border-radius:99px;
+    background:rgba(255,255,255,.2);outline:none;margin:0;}
+  .sens input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#5ce1ff;box-shadow:0 0 8px rgba(92,225,255,.7);}
+  .sens input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#5ce1ff;}
+  #rowBtns{justify-content:center;gap:6px;}
+  #rowBtns .mini{flex:1 1 0;min-width:0;padding:7px 4px;text-align:center;}
+  .mini.act{background:rgba(92,225,255,.22);color:#fff;border-color:rgba(92,225,255,.5);}
+  .pill.warn{background:rgba(70,32,12,.9);border-color:rgba(255,170,70,.65);color:#ffd9a8;font-size:12px;text-align:center;}
+  .pill.live{background:rgba(10,40,30,.9);border-color:rgba(124,255,201,.6);color:#bfffe4;font-size:12px;text-align:center;}
+  .pill.dead{background:rgba(70,32,12,.9);border-color:rgba(255,170,70,.65);color:#ffd9a8;font-size:12px;text-align:center;}
+  .pill.sens{font-variant-numeric:tabular-nums;letter-spacing:0;text-align:start;}
+  .pill.sens b{font-size:14px;}
+  .pill.sens span{opacity:.92;}
+
+  #diag{position:absolute;top:calc(52px + env(safe-area-inset-top));left:8px;right:8px;z-index:5;
+    background:rgba(4,8,14,.86);border:1px solid rgba(92,225,255,.25);border-radius:10px;
+    padding:7px 9px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#9fd8ea;direction:ltr;text-align:left;white-space:pre;display:none;pointer-events:none;}
+  #diag.on{display:block;}
+
+  .calhead{font-size:11px;letter-spacing:3px;color:var(--dim);margin-bottom:18px;line-height:1;}
+  .calstep{font-size:20px;font-weight:800;margin:0 0 18px;line-height:1.55;overflow-wrap:anywhere;display:block;}
+  .calstep .verb{color:var(--hot);font-weight:900;font-size:23px;}
+  .calbar{position:relative;height:8px;border-radius:99px;background:rgba(255,255,255,.09);margin:0 6px 10px;}
+  .calbar .mid{position:absolute;left:50%;top:-5px;width:2px;height:18px;background:rgba(255,255,255,.3);}
+  .calbar .mk{position:absolute;left:50%;top:-6px;width:4px;height:20px;border-radius:2px;background:#fff;
+    box-shadow:0 0 12px rgba(92,225,255,.95);}
+  .calbar .cap{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:#ffb35c;opacity:0;}
+  .calcaps{font-size:12px;color:#ffb35c;margin:-8px 0 14px;min-height:17px;font-variant-numeric:tabular-nums;}
+  .calnum{font-size:15px;font-weight:700;color:#cfe9f7;font-variant-numeric:tabular-nums;margin-bottom:16px;min-height:21px;}
+  .caldots{display:flex;gap:7px;justify-content:center;margin-bottom:18px;}
+  .caldots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);}
+  .caldots i.on{background:var(--hot);box-shadow:0 0 10px rgba(92,225,255,.85);}
+  .caldots i.ok{background:#7cffc9;}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="row">
+      <div class="pill">حيطات <b id="score">0</b></div>
+      <div class="pill">أحسن <b id="best">0</b></div>
+      <div class="pill" id="comboPill" style="display:none">×<b id="combo">0</b></div>
+      <button class="mini" id="btnSound" type="button" style="margin-inline-start:auto">صوت</button>
+      <div class="pill"><span class="lives" id="lives">♥♥♥</span></div>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="pill sens dead" id="motionPill"><b id="mpAng" dir="ltr">—</b> <span id="mpRate">0 حدث/ث · مفيش قراءات</span></div>
+    <div class="row bottom" style="justify-content:center">
+      <div class="sens"><span>حساسية</span><input id="sens" type="range" min="30" max="300" step="5" value="100" aria-label="الحساسية"><b id="sensVal" style="font-size:10px;color:#cfe9f7">100</b></div>
+    </div>
+    <div class="row" id="rowBtns">
+      <button class="mini" id="btnCenter" type="button">وسط</button>
+      <button class="mini" id="btnInvertX" type="button">عكس أفقي</button>
+      <button class="mini" id="btnInvertY" type="button">عكس رأسي</button>
+      <button class="mini" id="btnDiag" type="button">تشخيص</button>
+    </div>
+  </div>
+
+  <div id="diag"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="overlay" id="ovStart">
+    <div class="card">
+      <h1>ميل</h1>
+      <p>المربع ده انت. ميل الموبايل يمين وشمال عشان تعدّي بيه من فتحة كل حيطة.</p>
+      <button class="go" id="btnStart" type="button">ابدأ</button>
+      <div class="fine">اسحب بصبعك في أي مكان على الشاشة — المربع بيمشي مع صباعك، يمين وشمال وفوق وتحت.<br>ولو الموبايل بيبعت ميل، الميل شغال كمان. المعايرة ٣ ثواني، ولو مفيش حساس هنبدأ على طول بالسحب.</div>
+    </div>
+  </div>
+
+  <div class="overlay hide" id="ovCal">
+    <div class="card">
+      <div class="calhead">معايرة</div>
+      <div class="calstep" id="calStep">ثبّت الموبايل زي ما هو</div>
+      <div class="calbar" id="calBar">
+        <div class="mid"></div>
+        <div class="mk" id="calMark"></div>
+      </div>
+      <div class="calnum" id="calNum">—</div>
+      <div class="calcaps" id="calCaps"></div>
+      <div class="caldots" id="calDots"><i class="on"></i><i></i><i></i></div>
+      <button class="mini" id="btnSkipCal" type="button">تخطي المعايرة</button>
+      <div class="fine" id="calWarn"></div>
+    </div>
+  </div>
+
+  <div class="overlay hide" id="ovOver">
+    <div class="card">
+      <div class="newrec" id="overRec">رقم جديد</div>
+      <h1>خلصت</h1>
+      <p id="overWhy">عدّيت 0 حيطة.</p>
+      <div class="stat">
+        <div>حيطات<b id="overScore">0</b></div>
+        <div>أحسن<b id="overBest">0</b></div>
+      </div>
+      <button class="go" id="btnAgain" type="button">تاني</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__ART={"wall0":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAEAAQADASIAAhEBAxEB/8QAGgAAAwEBAQEAAAAAAAAAAAAAAQIDBAAFBv/EAEAQAAEDAgQCBQoEBAYDAQAAAAEAAhEDIQQSMdFBkhMiUWGTBRQyM0JDcZGh0iOBscEVU3LhUmJjc6LwNIKDVP/EABcBAQEBAQAAAAAAAAAAAAAAAAABBAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwDzKmJDHQaZP/tCBxrI9U7n/skxQioP6VkIuue0tYxjGX6J2sWdP7Inygw26J3N/ZYjUMwmy8UGtuOaJ/Cdzf2XNxbAT+Eeb+yyxK4C6DS7E05k0SSLjrafRFmPZ/Kdzf2WWpYJA3jMIPQGPZ/Kdzf2Snyg0+6dzf2WSJXRFgDpqg3U6nTgOaMoBgg3lXJpyIY+JvLtfosWCBykzxWgv4ILA0f5b+cbJXV6bQA5j54kOAB+iQPjVTrsDyDAJFx3ILh1GJyP5xsgzoifV1OcbKTOq26YVZMBBYupA+hU5xsg91KPV1OcbJCUuaRa6Dgykb5H842Ts6EWyP5xsovcWg/slpOg9g7EFKxosBcWvDRckvFvoqUIB6wJbGgMGfioudJVGOkFolp0BH6oLRRJ9XU5xsmz0ALsqc42QDREqFU3sgNU0XOsypzjZM0UWiMlTnGyQMCL7CyCkUBfJU5xspudScfV1OcbJA48VwcAUGhootaSadTnGy78G/Uqc42UnVTEBLmI/NAT0Ob0KnONkS9mXqMeDPtGf2Ugx+paNBoZvxT52saGgAAWACDPjgDUAIBEA3+KjlkSmxRL6g+CSnIsZv3IFLQua6FzzBQY0AWQVmyUaoCoBZBxMzIiNIQGoUgMrj+IC0zBEWMJ2sDTEiTeECNMlUHEXt3JA0tcmLkGnDtcaRLY9LifgrtFrpcGR0J+KcwUEniSnbouIlTzw7LN0FHCUmUtmInhKZoc4TmaRJ0/REtDmwOCDs0pm6KQBaYVW2CCbiZupmxVi4FxkiItZSLSXWQUJBampNupup5oF+BsYWhtIZbieKAueRZIWWkJjcKYJbYoELn3LRLgDAJgItqHiFZgaRKXK0lBMgOBBEg6rnMIuiLOhMXDKCLg8UC0hmKsQGqbHBvA/kE7zKBXP7EvRhwVGUgBYzxSHNSaJ6zrAxb80GHEEioPgla5XxrAKgjsWV5hAK5nRTYT2pnHMmZTzBUKQ512i86ExxVCJEItGWyD5CgUdQqjXKBZm1J1mxhWaIhAXHMgWSiR2JM44EHgg34JsUjfii7qu1SYGTRyklxB1PFGrSdIIMHv7EFLOFrINpjVIAWqgMoA9xBABAE3skLi1wgiOIVHMlTDYN0Fad7lGo4AWU2ugEwRN4JmLLjOpQS6xcrtEDRcyDwTF4FgECE5bqrKshI5uZcerZBxrXTMIcJKkWwZXZo0QU0NkDa65hgAu1KFRw4kATF0HATJme7sTsBdN+PHggG5Rqla/owGiYFrmSgtlASmIsISF7nfBcHSEFGGElYkkQRHEQgCRwJuBZF5AQZ6lPDudNUUKp0l+UmOxB2EwTx6nC/JqwulzhGkXVKcEILDCYJstNPCF2sAN04J2YXBj3OF+TVkeLpgBCDazBYAvc7ocNNgZDY7f3RqYHCOsMPhx8WtCxCrMtghbqjDlk9qCLvJuGB9Rhfk1N5jhSPU4X5NQc5TcZQWZgsG4EGjhD+TEjsBhM3qcL8mKQYZTZCCg20KNKi3LTFFg1hrmhSfh6Gb1eH/AOKiBCbIDdBXzGg4Oy08OCbyS0gH4SgMBQaSctA90tspuflEBSDyX8I43v8A91QavN6B93h/+Km7D0CbUqB+AaVNxlpiJXUADU42vqg0N8n0ntB6Kh+eUKjfJtJw9Vh/m1dmAb/ZKX5QUBd5Np5SG08MDFicp/dc3yfRBvSw/wA2qbHElOGGLuBMnQQgZ2BonSlh/m1dUwvSiHik4DgXNP7pGElxEG31TPYTogi/A0zbo6Hzanb5OpAT0eHP5tQNIpw0t1QN/Dabh6rD/Nqm/wAm049XQtezmj91WxIImQI1skqBBJuEY9/RilSkmAQGx89FoqeRov0GH5mbo4YAPZ/UFucg83+FWI6GgO8OZZN/CCfcYfmZutbmknqwL8QqtbKDAPI5PuMPzM3VKfkaoCXMpUQY9l7AT9VsdAEBNReG6oPlaZRB1EkTxHBBsNIF79yLxBlBT0kQyAlbcLs50QA2dZeliHAUxHavPC3VhLfzQZTUQJvomc0NulBkoKM71aAQoZpMBM9xaEDkAKTqkGEvSFxRq2FkHNdJMgiDx4oPjgpiRJMosBcYVFWDq6E/BGi3K83Lu8oNEXvIEarqDj0hnsUFyTK6o05OrY31uuHWKYvhBLrMixM9nBHpHTBKqxoyAXgCLmVN7ADqqLNIDZS9MCVIOdBgExwHFE0yoHL5Nk7ngsUqc3BHwRLCTZAaRuUTAsAANbIto5ZMm/Bc3SSI7kC03EVW/EL1G1GkQV5dJwqVGEEEEiCFufSLRIQXyjgUJyqTH2udE8yUADyNUAZNincBEKBBaZQeE0Xuncy0qYcXnROXZmxKBW1ADCDzBSht0xZIQcXgQCQCbDvW+tZg+K84iCvRxImk2AdfkgzEFzpkgC0cCiwS0nSJ4QgxpJutGUAWQRZTyuJvczqmeQRCVzyCuaM10CZIMqjesYK4NLimAygTAKAPpiLIBkBc55JsnGl0CAFUoAGpFpgmEocJi8/BNSdleY7EFHAtOoiLDikm907qs6hB7eMzP0VFGNIptE5osSdfip5c3tEXTNf1YF7wY4WSNBLpUFGtDTMJg8EkdiTM0GZMgRr/AN7EsyZJhBRzA8cWnu4JmgN1SF0dWb9iYNLkDGoEgf0jJIif0QDCSZBEH5rnA5bBAKDfxm39oL07kQV5eHB6dpvqF6dSpAsgllh3YtLWCJUGtLrpy4sCDntLilezvEJqbiTJRJDkHhDA1eGIpeEfuSnyfiASfOKUcIpH7lfpH0yGyIsdAqnFVMvscg2QYRgq/wD+in4R+5HzHEEf+RT8I/ctNOvVc4mWR2ZAqNxFQyDkHZ1RsgxM8nV3CTXpg9hpH7lqq0qhpBgqQRq5wmflCYYiqHCMkTeWi30VHV3kexyDZBkGErPg9LStp+GfuTtw9ce+p+GfuVhiagB9DkGyDMTUJ9jkGyDO7DVjP41Pwz9yWnhq4MdNTj/bP3LWar5JlvINlN1eoNCzkGyBehrD31Lwz9yR2Hru99T8M/crtzPaXOInuACu2u5pIyU/DbsgwMoVpjpafhn7kz6FYW6an4Z+5elTedctLw27Ivf/AJaXht2Qec3CV4tXp+GfuQZSq0XF1R7XiNGsIP6lekys5vs0j/8ANuyc183u6Xht2QeYadV7pa9gHYWE/umyViI6SlyHdbzVMehS8NuyDKpIPVpeG3ZB5wbWAk1KY7sh+5c0VYytfSEW9A7rdmcSerT8NuyHSFnsU/Dbsgw9HXB9ZT5DuuDa4PrKfId1vbVLjJbS8NuyXDPDanotNvaaD+qDM0VnE/i0jFj1Db6qgZXAM1aXd+GfuXqMqA+7o+G3ZFzxFmUfDbsg8cmuD6ynyHdcfOC2C+lP9B3Xqh4Ano6P50m7IU6zC3MG0HB1wRTbEcPog8+g1zAC4tLxeYgfKUKlevTBIc19rNy7n9SvRNf/AE6Pht2STmv0dLw27IMjMXXFpp8p3T+cVjqafKd1pa8E+rpeG3ZOaoNujo+G3ZBh87raTS5TugMTXadafKd1ofUyu9XS8NuynjX9JRbDWC/ssA/QIPMrOLnBO1pLbpnUi0iYJi8WQc4xDRdAG9Qri+Ci4ELrFAr39idjjCmWwVVrbIAXxZK0lqIILoKcgBAGuDmyCDwspxmdqi+qGkNkSeCUWMyg1046P81oawHVZKQluvFanEtBdJgDQBAHnIbICTqUhDnuTu6gCodltU5YPS4m2qkH5oTuJdAUDQCFFwymyoWkBTeJQMDKD2ogxCZxzREDtsgmWlkQJve6WkJcY7FUjMlwwu4SQS3UcEF6IPFOQQkc8t0CdgzhBINJ0n5pxTMIjqFHP2IM9QmYBIvwTNqmIhAtJeZkyfkqdC1sugZiIJVAptTOpwbJM0LhVvBUBfSz6G4UMR+FTE9q0lx7FnxoLqY+KDNVcA4CCZCzz1phOHS654JSy8oKTISjVAP4BcZcgoWgiUrSRYoMeZItHxTaoIvs6yYEnVBzMgkNmBZo/Rc5w0E2KDjcADguyEoNe3NlkZhcjiFRxyBA1AHt4r0TDQvMozqDabjvstrSXuiDHbwCCsghTcJMFc85dEGuLkBa0MNok3RgHNLjBEQDEfnquzmYymI17EhMutdA7sxcbkz9FzmRCsA0NlIXhxIiI+qBJgwRaLGf+9y5wy6IPEmy4NeQ4FzZ9nq6W43vf4ICHGNCEuGh1TU6TYp3ADRQw0iofgg9A5SgHxAAUS4mwTTlCB3EFLTGUqRLiZTMdcAg3MC3cgq4CewoSSIRfTIEqTXnNB/JA5pcVMsg2VHkiIk30C6YQUZduix4tsEul14ETYRO/wBFpDhI1tfVQxxmmPig8xxy1B1Xm3ssJ/QLqlUR6FbwnbK7cRRbp0nKN1xxdLsqm/Bo3QZ6b2m+Sr4btlRtanTaGinUaAIAFJ0D6KvnNEDWpyjdRfi6TjbpPkN0Cmu1xkMq+E7Zd5yJBy1hHDo3bK1HFURr0nKN1qbTY8nMS1sagSZQeeK4efQq+G7ZdUqtA9Cr4btltyUmmBUqcg3QFOmAJq1DHEsF/qg84VLzkq+E7ZUOIBgFla9vVO2XohtCPWP5BuuY2i4+sfyDdBjp2plwD4ni0g/Iq9PEUgS6HyRE9G7ZaCyll6z3g/0DdTYyk5t3VBI0LBugVmIpGZz8jtk7MRSHB/hu2Q6Kk24fUPwYN0w6GY6SpyDdAr8TS06/I7ZIK9Nt+vyO2Vn0qJE9JU5BuouY0TFQuvYFkQPmUDNxLD/M5HbJTXZOr+R2ycGm1ozOeD2Bs/uhlpP9upH9A3QAYmk281PDdsuGKpuOr+R2y57KUCKj+QbpWspR1Xv5Bugp51T/ANTkdslZUa10ukCIsCf0TsbRi9SpyDdBjKMn8SpyDdAzMVRbqX8jtk/ndA8XcjtkhpUT7dTkG65tOi33lTkG6CoxNCNXch2SNxVIE3dyO2Qcyl/Mqcg3SuZROj38g3QVPlCkBEv5HbJG4ii8zL+R2yg7KHESS3tIumpupD2qnKN0Gjp6QbILjcatdspvxlKYl3IdlFtamDBfUN+LBumeKLhOapyDdBZuJo65ncjtlPFYinWaGsJkGbtIUmvpCxdU5RulPRE+lU5RugyNhFTFMtT5iBogGbgpGAZTm99VKoDPVI17EFQ8FelJC8mmL3XsllkAawG7otolfA0XODssAgHvC5jbniECCSU46pQIujECUDu6y4WF/wBFMOM9yvAyoJteCkOpC5zYIIJ1+aZwiEDNEtAAAGiBGRc0kC1krzKAPcCjmmwSxZc0oOeU1Nh1SQZlPSqH0TEdvag5wBtqjOVEQ4ZhMETcQke1xAykcNb2QVY6bR+aGVwE2J+STMWpm1QXFsiYkjigYuBEJWnLwTkNtcAkwO9K+BefyQI5gdJSiAITAQCVncSSgdwAMhMHSkaCTMnTRHLKAPkE3BE2smpBrgDMjtSPBCUOd2IIsq5tUxIKTIfZIFxqE7ohAhZbVKBlmUrjlJeXQGgySYACdwJCBPScD2L2RUAC8hojgvQFyUFoDjqiRlCk2ZV2kEXQTHWupVCQ4GTppwTvJMhpI7wuDM1ygLHAhNkOsiI0SNbGpB+AQdVIsgcNkpSJcka8zKcP7UBqHqiIlRBJMJiJIPYiWcUHOblARmIhA2ELmiNUBdTD28RobGFIsdIIJEH5rQO7RNDYQSY60FEPLrgdW8k2M/D5pXgMk3gXsJTiGtQK2HOTPpwJUWkh0q5qS2CECteRZcRmSTey5riHIKFuUGYWV/bBF+K01pyn4LK45kDtMpy2LqQdlTdISEHCrBgp5a6DAtcdynZxnSEzSGoMQqzZc4FWo+SBUGZlHEPAMS17z+61M8jgi+HxPM/dBga6NUz3hbP4HnJAw2KsJ1qbqb/IZFvN8VzP3QZZBC9GmASVAeRC0EnD4qBezqh/daHYDEaGjX1mQCP0QE0w3QR8ESbLvMK0XpYr5vSnydWOlHE/N6AsIBume6RZRf5PrU7up4kXi5eqN8nVne5xXzegnmI1MBEsBIvqur4EU+pVbWGYei5zrhEeT3/4MRzO3QE0w0SuAzqdXB1B7GI5nbpKeHedGYjWLueEFbDt/MIzKV/k9zoOXEWv6b91zMG+k4kMrkn/ABFx/VBQAVAI7Jlc9kDVccK9xksrT3FwXP8AJ73CzcRzO3QCcvFJMaCBrZA4B7fYr8zt0vmj7/h4gf8As6/1QNJcU4EhQbg3A+hX5nbp2YYO0NU/Co7dUPCYODhCm7DxaK3O7dTGFM6Vud26guGNcC1wBBsQeK54DTIQbgZv+Nzu3S1cEQJAqk99RyBnPLmmyiwXurU6fVLMjjYibz89UnmAM2rd3XdugBY0diDjmiE3mAdwrc7t1N2BFNoA6YkRcvdf6oDLbgEEixg6JQCSmbgg43bWj/cdujVwrGjSqP8A6O3QbsM0BvCJT1WwRCSiOqY7U0wQ0kkmTJCB2uLQugalNYhTeb2QLeQJJjieKqQALpWd4TVDI1QSf1tEWks1CRjgCRIMWPcnNURogL+slDg0zEkWlAVJtCamO1BKs/PUAuDE6KLSAYVcV1DIBJDdBxWO8oK1o4JWUgbpRJ4ndHOWQCDe2iCobA1UXC6ox2YLoCCTXZgC0gg3BHFcXlpm91TM0ApHCSgUEkyVVuUi6DmjKpCUFXUpuElc5aYH+ZFlSZF7IYpwNKCOKDM8gIAiEpHaknsQWp1gQYII0slLi4qYJ4KjDKAtaAZi/aqcEtuIRaUAFkrm5ii90GyAdKAlsCE2FhtUz2LneiuwtMuqH4IPawzctM/FK+SV1F/4ZjtTBwFzPZogm15A4pmNkgmbGdVXIHLiAGyLg9iAB4aDJnUyUMhJSNbDib3M3KvTgoIupmVzmgiFZ5AsovJBlBwo5RKNwE7X2ulcc2iDHXqzUEXGllFxzELVXaM4+CzgCUBAACD3CICJJcCAQDwQFLvQKyyYXgXv3JHNLXamOxO2wQBzI4pCb2VXNLkoYGmSgQ1DoUoeby2PincA82Q6KFQGOgpcaD0YIMdYcExBBHVJk69iGKJNIW9q3yQY6jZjuRY0wgdVQOAIEgd3ag4MRpODgCCCDcEcUS4DRISSOqBM8TCgc3ShpF1wJCMwEC5u1CexFrcy7JB1Qc0nitmCDRUP9KxA5gDBHcVowgPSH+lB6GFzBhsCc3EwruHYsZrOogNYwOHaXGf0VaWKqOHqmc52QaqZykAg3GqLnCVlOIqz6pnOdlOpiqo90znOyDU8ngjTBCx+d1XAjo2gm0h+n0VhiaoE9EznOyCz3QRN0XRrCzHE1HGeiZznZL51VcY6JnOdkGskQpTBWcYuqBJp0zxBD7R8kRiKlT3TOc7IGxNTrCBNlANm6L3OcZc0AjgDKiHYj+XS8Q7IKuBASNe4FKfOHe7peIdlwbWnN0dKf9w3+ncgNQjMHQJFpTNqiFGMQ8+rpc52VG0MQfd0vEOyoo12ZCDYEkwLk6lBtPEAx0dLxDslqCuAWmnTva1Qj9lBTJxCNypA4gD1dLxDsjnrx6ul4h2QO4SLJK7QKckCSQJ+aVj8RPq6XOdlTFU31WA0msLgfaMW+RQYagOrQD8SiG5kXUcUbZKPiH7VzMNiz7FHxD9qDixBwyBc6ji2n0KPiH7VzaOKqmMlHxD9qDmmeCJMKwwWKEHLREf6hv8A8Ur8Lip9Ch4h+1BMGEtTNHVEp3YfEiQGUb/6h+1M3C4qPQoeIftQRa0kGfyWnAviqQexT81xIM9HQnSekP2quFwtdtQuqNphsey8kz8gg//Z","wall1":"data:image/jpeg;base64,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","floor0":"data:image/jpeg;base64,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"};
+</script>
+<script>
+(function(){
+  'use strict';
+
+  var clamp = function(v,a,b){ return v<a?a:(v>b?b:v); };
+  var el = function(id){ return document.getElementById(id); };
+
+  // ---------- looks: flip one of these to true ----------
+  var LOOK = {
+    hidePlayerOutline: true,    // true = the square drawn around the player during play is gone
+    hideStartBtn:      false    // true = the big «ابدأ» button is gone and a tap anywhere starts
+  };
+
+  // ---------- canvas ----------
+  var cvs = el('c'), ctx = cvs.getContext('2d', {alpha:false});
+  var W = 0, H = 0, DPR = 1;
+  function resize(){
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = cvs.clientWidth || window.innerWidth;
+    H = cvs.clientHeight || window.innerHeight;
+    cvs.width = Math.round(W*DPR); cvs.height = Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function(){ setTimeout(resize,120); });
+
+  // ---------- corridor ----------
+  var WALL_X = 1.0, FLOOR_Y = 0.85, CEIL_Y = -0.85, PLAYER_HALF = 0.18;
+  var PLAY_LIMIT_X = 0.80, PLAY_LIMIT_Y = 0.66, Z_NEAR = 0.55, PLAYER_Z = 3.6, SPAWN_Z = 30, AHEAD = 34;
+
+  var CFG = {
+    speed0: 15, speedMax: 42, rampSec: 80,        // endless: speed climbs the longer you last
+    gap0: 0.46, gapMin: 0.31, gapRampSec: 46,     // half-width of the opening
+    gapY0: 0.40, gapYMin: 0.27,                   // half-height of the opening
+    beat0: 1.10, beatMin: 0.72                    // seconds between walls
+  };
+
+  var S = {
+    mode:'start',                 // start | count | run | over | paused
+    lives:3, score:0, best:0, combo:0, comboBest:0, newRecord:false, comboPulse:0,
+    walls:[], runT:0, speed:CFG.speed0, gap:CFG.gap0, gapY:CFG.gapY0,
+    px:0, py:0, target:0, hitFlash:0, shake:0, glow:0, scroll:0, wallN:0,
+    tiltRaw:0, tiltRawY:0, tiltSmooth:0, tiltSmoothY:0, tiltOn:false,
+    inputMode:'tilt', keys:{l:false,r:false,u:false,d:false}, touchX:null, touchY:null, touchRawX:0, touchRawY:0,
+    motionAt:0, orientAt:0, dRoll:0, dPitch:0, evRate:0, beta:0, gamma:0
+  };
+  window.__G = S; // exposed for testing
+  try { var b = localStorage.getItem('meyl.best2'); if(b) S.best = parseInt(b,10)||0; } catch(e){}
+
+  // ---------- tilt: two axes read off the gravity vector, not off one Euler angle ----------
+  // Both angles are measured inside the device frame, so a given physical move gives the same
+  // number in portrait and in landscape. gamma on its own is not a left-right lean when the phone
+  // is upright (at beta 90 it is yaw), which is why a gamma-only build feels dead until the phone
+  // lies back. beta on its own is the forward/back axis. Taking them off the gravity vector keeps
+  // the two axes separate and independent of how he holds the phone.
+  var gravity = {x:0,y:-9.81,z:0}, gReady = false, lastSrc = 'none';
+  var rollNow = 0, pitchNow = 0, rollFilt = 0, pitchFilt = 0, rollShow = 0, pitchShow = 0;
+
+  function wrapDeg(d){ while(d>180) d-=360; while(d<-180) d+=360; return d; }
+
+  // One Euro filter: heavy smoothing when the hand is still, almost none when it moves.
+  // minCut is the cutoff at rest (jitter), beta is how fast the cutoff opens with speed.
+  function OneEuro(minCut, beta, dCut){
+    this.minCut = minCut; this.beta = beta; this.dCut = dCut;
+    this.xPrev = null; this.dxPrev = 0; this.tPrev = 0;
+  }
+  OneEuro.prototype.alpha = function(cut, dt){
+    var tau = 1/(2*Math.PI*cut);
+    return 1/(1 + tau/dt);
+  };
+  OneEuro.prototype.filter = function(x, t){
+    if(this.xPrev === null){ this.xPrev = x; this.tPrev = t; this.dxPrev = 0; return x; }
+    var dt = Math.max(1e-4, Math.min(0.1, t - this.tPrev));
+    this.tPrev = t;
+    var dx = (x - this.xPrev)/dt;
+    var ad = this.alpha(this.dCut, dt);
+    var dxh = ad*dx + (1-ad)*this.dxPrev;
+    this.dxPrev = dxh;
+    var cut = this.minCut + this.beta*Math.abs(dxh);
+    var a = this.alpha(cut, dt);
+    var xh = a*x + (1-a)*this.xPrev;
+    this.xPrev = xh;
+    return xh;
+  };
+  OneEuro.prototype.reset = function(){ this.xPrev = null; this.dxPrev = 0; this.tPrev = 0; };
+  var FR = new OneEuro(1.8, 0.09, 1.0), FP = new OneEuro(1.8, 0.09, 1.0);
+  function anglesFrom(g){
+    return {
+      roll:  Math.atan2(g.x, -g.y) * 180/Math.PI,     // + = top of the screen to the right
+      pitch: -Math.atan2(g.z, -g.y) * 180/Math.PI     // + = top of the screen away from him
+    };
+  }
+  // devices that only send deviceorientation: rebuild the same gravity vector from the angles
+  function gravityFromEuler(a,b,g){
+    var B=b*Math.PI/180, G=g*Math.PI/180;
+    var cB=Math.cos(B), sB=Math.sin(B), cG=Math.cos(G), sG=Math.sin(G);
+    return { x: cB*sG, y: -sB, z: -cB*cG };
+  }
+
+  // ---------- the mapping: neutral + his own range on each axis, learned on his device ----------
+  var DEAD = 0.6, DEFAULT_SPAN = 10, MIN_SPAN = 6, SPAN_LO = 4, SPAN_HI = 13;
+  var MAP = { roll0:0, pitch0:0, spanR:DEFAULT_SPAN, spanL:DEFAULT_SPAN,
+              spanU:DEFAULT_SPAN, spanD:DEFAULT_SPAN, sens:1, invX:false, invY:false, ready:false };
+  var CAL = { phase:'idle', t0:0, buf:[], roll0:0, pitch0:0, haveNeutral:false,
+              peakR:0, peakL:0, peakU:0, peakD:0, noSensor:false, weak:false };
+
+  function loadPrefs(){
+    try{
+      var c = JSON.parse(localStorage.getItem('meyl.cal3') || 'null');
+      if(c){
+        ['spanR','spanL','spanU','spanD'].forEach(function(k){
+          if(isFinite(c[k])) MAP[k] = clamp(c[k], SPAN_LO, SPAN_HI);
+        });
+        MAP.invX = !!c.invX; MAP.invY = !!c.invY;
+      }
+      var sv = parseFloat(localStorage.getItem('meyl.sens2'));
+      if(isFinite(sv)) MAP.sens = clamp(sv, 0.3, 3);
+    }catch(e){}
+    var sl = el('sens');
+    if(sl) sl.value = String(Math.round(MAP.sens*100));
+    syncInvertLabels();
+  }
+  function savePrefs(){
+    try{
+      localStorage.setItem('meyl.cal3', JSON.stringify({spanR:MAP.spanR, spanL:MAP.spanL,
+        spanU:MAP.spanU, spanD:MAP.spanD, invX:MAP.invX, invY:MAP.invY}));
+      localStorage.setItem('meyl.sens2', String(MAP.sens));
+    }catch(e){}
+  }
+  function syncInvertLabels(){
+    var a = el('btnInvertX'), b = el('btnInvertY');
+    if(a){ a.classList.toggle('act', MAP.invX); a.textContent = MAP.invX ? 'أفقي معكوس' : 'عكس أفقي'; }
+    if(b){ b.classList.toggle('act', MAP.invY); b.textContent = MAP.invY ? 'رأسي معكوس' : 'عكس رأسي'; }
+  }
+
+  var evWin = {t:0, n:0};
+  var EVT = [];                       // timestamps of the last second of sensor events
+  function countEv(){
+    var now = performance.now();
+    EVT.push(now);
+    if(EVT.length > 300) EVT.splice(0, EVT.length-300);
+    if(!evWin.t) evWin.t = now;
+    evWin.n++;
+    if(now - evWin.t > 900){ S.evRate = Math.round(evWin.n*1000/(now-evWin.t)); evWin.t = now; evWin.n = 0; }
+  }
+  function evRateNow(){
+    var now = performance.now(), n = 0;
+    for(var i=EVT.length-1; i>=0; i--){ if(now - EVT[i] <= 1000) n++; else break; }
+    return n;
+  }
+
+  function onMotion(e){
+    if(S.orientAt && performance.now()-S.orientAt < 900) return;   // orientation is flowing: use it
+    var g = e.accelerationIncludingGravity;
+    if(!g || g.x===null || g.x===undefined) return;
+    S.motionAt = performance.now(); lastSrc = 'motion'; countEv();
+    // raw sensor into the filter: the smoothing lives in the One Euro filter, not here
+    gravity.x = g.x; gravity.y = g.y; gravity.z = g.z;
+    if(Math.sqrt(gravity.x*gravity.x + gravity.y*gravity.y) < 3.2) return; // flat on a table
+    gReady = true;
+    var a = anglesFrom(gravity); rollNow = a.roll; pitchNow = a.pitch;
+    var tm = performance.now()/1000;
+    if(!S.noFilter){
+      rollFilt = FR.filter(rollNow, tm);
+      pitchFilt = FP.filter(pitchNow, tm);
+    } else { rollFilt = rollNow; pitchFilt = pitchNow; FR.xPrev = rollNow; FP.xPrev = pitchNow; }
+    if(CAL.phase!=='idle' && CAL.phase!=='done') calSample();
+  }
+  function onOrient(e){
+    if(e.beta===null || e.beta===undefined) return;
+    var t = performance.now();
+    S.orientDt = Math.max(1e-3, Math.min(0.2, (t - (S.orientAt||t))/1000));
+    S.orientAt = t; lastSrc = 'orient'; countEv();
+    S.beta = e.beta; S.gamma = e.gamma || 0;
+    var gg = gravityFromEuler(e.alpha||0, e.beta, e.gamma||0);
+    if(Math.sqrt(gg.x*gg.x + gg.y*gg.y) < 0.35) return;
+    gReady = true;
+    var a = anglesFrom(gg); rollNow = a.roll; pitchNow = a.pitch;
+    if(!S.noFilter){
+      rollFilt = FR.filter(rollNow, t/1000);
+      pitchFilt = FP.filter(pitchNow, t/1000);
+    } else { rollFilt = rollNow; pitchFilt = pitchNow; FR.xPrev = rollNow; FP.xPrev = pitchNow; }
+    if(CAL.phase!=='idle' && CAL.phase!=='done') calSample();
+  }
+
+  function axisVal(d, spanPos, spanNeg){
+    var span = (d >= 0) ? spanPos : spanNeg;
+    var mag = Math.abs(d);
+    if(mag <= DEAD) return 0;
+    var v = (mag - DEAD) / Math.max(1, span - DEAD) * MAP.sens;
+    return clamp(d < 0 ? -v : v, -1, 1);
+  }
+
+  var lastTiltT = 0;
+  function updateTilt(){
+    if(!MAP.ready){ S.tiltRaw = 0; S.tiltRawY = 0; S.dRoll = 0; S.dPitch = 0; return; }
+    var now = performance.now()/1000;
+    var dt = lastTiltT ? Math.max(1e-3, Math.min(0.1, now - lastTiltT)) : 0.016;
+    lastTiltT = now;
+    // the filtered angle is the target; the drawn angle eases onto it every frame,
+    // so a 30Hz sensor still gives a 60fps movement with no stepping and no lag
+    var k = 1 - Math.exp(-dt/0.012);
+    rollShow  += wrapDeg(rollFilt  - rollShow)  * k;
+    pitchShow += wrapDeg(pitchFilt - pitchShow) * k;
+    S.rollF = rollShow; S.pitchF = pitchShow;
+    var dR = wrapDeg(rollShow - MAP.roll0);   if(MAP.invX) dR = -dR;
+    var dP = wrapDeg(pitchShow - MAP.pitch0); if(MAP.invY) dP = -dP;
+    S.dRoll = dR; S.dPitch = dP;
+    S.tiltRaw  = axisVal(dR, MAP.spanR, MAP.spanL);
+    S.tiltRawY = axisVal(dP, MAP.spanU, MAP.spanD);
+    S.tiltOn = (performance.now() - Math.max(S.motionAt, S.orientAt)) < 1500;
+  }
+
+  // ---------- calibration: neutral, then his real range on all four directions ----------
+  var CAL_STEPS = ['still','right','left','away','toward'];
+  function calSample(){
+    var now = performance.now();
+    if(CAL.phase==='still'){ CAL.buf.push({t:now, r:rollNow, p:pitchNow}); return; }
+    var key = (CAL.phase==='right' || CAL.phase==='left') ? 'r' : 'p';
+    var base = (key==='r') ? CAL.roll0 : CAL.pitch0;
+    var cur  = (key==='r') ? rollNow : pitchNow;
+    var d = wrapDeg(cur - base);
+    CAL.buf.push({t:now, r:(key==='r'?d:0), p:(key==='p'?d:0)});
+    if(CAL.buf.length > 300) CAL.buf.splice(0, CAL.buf.length-300);
+    var win = [], oldest = now, i;
+    for(i=CAL.buf.length-1; i>=0 && now-CAL.buf[i].t < 450; i--){ win.push(CAL.buf[i][key]); oldest = CAL.buf[i].t; }
+    // work at any sensor rate: 10 Hz phones and 60 Hz phones both settle in ~200 ms
+    if(win.length < 4 || now - oldest < 200) return;
+    var mn = Math.min.apply(null,win), mx = Math.max.apply(null,win);
+    var mean = win.reduce(function(a,b){ return a+b; },0)/win.length;
+    var want = (CAL.phase==='right' || CAL.phase==='away') ? 1 : -1;
+    if(mean*want > MIN_SPAN && (mx-mn) < 2.5) calAdvance();
+  }
+
+  function peakOf(sign, key){        // tallest 0.3s average: ignores single-sample spikes
+    var best = 0, n = CAL.buf.length;
+    for(var i=0;i<n;i++){
+      var sum = 0, c = 0, t = CAL.buf[i].t;
+      for(var j=i; j>=0 && t-CAL.buf[j].t < 300; j--){ sum += CAL.buf[j][key]; c++; }
+      var m = (sum/c) * sign;
+      if(m > best) best = m;
+    }
+    return best;
+  }
+
+  function calAdvance(){
+    var now = performance.now();
+    if(CAL.phase==='still'){
+      var rr = CAL.buf.map(function(o){ return o.r; }).sort(function(a,b){ return a-b; });
+      var pp = CAL.buf.map(function(o){ return o.p; }).sort(function(a,b){ return a-b; });
+      if(rr.length >= 6){
+        var a0 = Math.floor(rr.length*0.2), b0 = Math.ceil(rr.length*0.8), sr = 0, sp = 0, c = 0;
+        for(var i=a0;i<b0;i++){ sr += rr[i]; sp += pp[i]; c++; }
+        CAL.roll0 = sr/c; CAL.pitch0 = sp/c; CAL.haveNeutral = true;
+      } else if(gReady){
+        CAL.roll0 = rollNow; CAL.pitch0 = pitchNow; CAL.haveNeutral = true;
+      }
+      CAL.buf = []; CAL.phase = 'right'; CAL.t0 = now; setCalStep();
+    } else if(CAL.phase==='right'){
+      CAL.peakR = peakOf(1,'r');  CAL.buf = []; CAL.phase = 'left';   CAL.t0 = now; setCalStep();
+    } else if(CAL.phase==='left'){
+      CAL.peakL = peakOf(-1,'r'); CAL.buf = []; CAL.phase = 'away';   CAL.t0 = now; setCalStep();
+    } else if(CAL.phase==='away'){
+      CAL.peakU = peakOf(1,'p');  CAL.buf = []; CAL.phase = 'toward'; CAL.t0 = now; setCalStep();
+    } else if(CAL.phase==='toward'){
+      CAL.peakD = peakOf(-1,'p'); endCalibration(false);
+    }
+  }
+
+  var CAL_TXT = {
+    still: 'ثبّت الموبايل زي ما هو',
+    right: '<b class="verb">ميّل</b> الموبايل لآخر اليمين وسيبه ثابت',
+    left:  'دلوقتي على أقصى الشمال',
+    away:  'ابعد الجزء العلوي عنك وثبّت',
+    toward:'قرّب الجزء العلوي منك'
+  };
+  function setCalStep(){
+    var txt = CAL_TXT[CAL.phase] || '';
+    if(txt.indexOf('<') >= 0) el('calStep').innerHTML = txt; else el('calStep').textContent = txt;
+    var at = CAL_STEPS.indexOf(CAL.phase);
+    var html = '';
+    for(var i=0;i<CAL_STEPS.length;i++) html += '<i class="' + (i<at ? 'ok' : (i===at ? 'on' : '')) + '"></i>';
+    el('calDots').innerHTML = html;
+    var bits = [];
+    if(CAL.peakR) bits.push('يمين ' + Math.round(CAL.peakR) + '°');
+    if(CAL.peakL) bits.push('شمال ' + Math.round(CAL.peakL) + '°');
+    if(CAL.peakU) bits.push('بعيد ' + Math.round(CAL.peakU) + '°');
+    if(CAL.peakD) bits.push('قريب ' + Math.round(CAL.peakD) + '°');
+    el('calCaps').textContent = bits.join('  ·  ');
+  }
+
+  function beginCalibration(){
+    CAL.phase='still'; CAL.t0=performance.now(); CAL.buf=[];
+    CAL.peakR=0; CAL.peakL=0; CAL.peakU=0; CAL.peakD=0; CAL.haveNeutral=false;
+    CAL.noSensor=false; CAL.weak=false;
+    MAP.ready = false;
+    el('calWarn').textContent=''; el('calWarn').style.color='';
+    el('calNum').textContent='—';
+    S.mode='cal'; show('ovCal'); setCalStep(); calTick();
+  }
+
+  // the pill and the no-sensor line are one state: they can never both be on
+  var MOTION_MS = 1500;
+  // One look at the screen has to answer "is this phone reporting orientation at all?".
+  // So the pill shows the angle the game is actually receiving, every frame, plus the event rate.
+  var MP = {a:null, r:null, cls:'', ang:'', rate:''};
+  function sensorUI(){
+    var mp = el('motionPill'); if(!mp) return;
+    if(!MP.a || !MP.r){ MP.a = el('mpAng'); MP.r = el('mpRate'); }
+    var rate = evRateNow();
+    var ang  = MAP.ready ? (S.dRoll||0) : (rollNow||0);
+    var cls  = 'pill sens ' + (rate > 0 ? 'live' : 'dead');
+    var atxt = rate > 0 ? ((ang >= 0 ? '+' : '−') + Math.abs(ang).toFixed(1) + '°') : '—';
+    var rtxt = rate > 0 ? (rate + ' حدث/ث') : '0 حدث/ث · مفيش قراءات';
+    if(cls !== MP.cls){ mp.className = cls; MP.cls = cls; }
+    if(MP.a && atxt !== MP.ang){ MP.a.textContent = atxt; MP.ang = atxt; }
+    if(MP.r && rtxt !== MP.rate){ MP.r.textContent = rtxt; MP.rate = rtxt; }
+  }
+  function setMotionUI(){ sensorUI(); }
+
+  function calTick(){
+    if(CAL.phase==='done' || CAL.phase==='idle') return;
+    var now = performance.now();
+    var lastEv = Math.max(S.motionAt||0, S.orientAt||0);
+    var silent = (now - lastEv) > MOTION_MS;
+    setMotionUI(now - lastEv);
+    if(silent && !CAL.noSensor){
+      CAL.noSensor = true;
+      el('calWarn').style.color = '#ffb3b8';
+      el('calWarn').textContent = 'مفيش قراءات من حساس الحركة على الجهاز ده — العب بالسحب بصبعك.';
+    } else if(!silent && CAL.noSensor){
+      CAL.noSensor = false; el('calWarn').style.color=''; el('calWarn').textContent='';
+    }
+    // no sensor at all: stop the calibration here instead of five empty steps, and play by finger
+    if(!S.motionAt && !S.orientAt && (now - CAL.t0) > 900){ endCalibration(true); return; }
+    var el_t = now - CAL.t0;
+    if(CAL.phase==='still' && el_t > 1200) calAdvance();
+    else if(CAL.phase!=='still' && CAL.phase!=='done' && el_t > 3400) calAdvance();
+
+    var horiz = (CAL.phase==='right' || CAL.phase==='left');
+    var deg, lab;
+    if(CAL.phase==='still'){ deg = rollNow; lab = 'قراءة الحساس '; }
+    else if(horiz){ deg = wrapDeg(rollNow - CAL.roll0); lab = (CAL.phase==='right' ? 'يمين ' : 'شمال '); }
+    else { deg = wrapDeg(pitchNow - CAL.pitch0); lab = (CAL.phase==='away' ? 'بعيد ' : 'قريب '); }
+    el('calMark').style.left = (50 + clamp(deg/40,-1,1)*46) + '%';
+    el('calNum').textContent = CAL.noSensor ? '—'
+      : lab + ((CAL.phase==='still' && deg>=0) ? '+' : '') + Math.abs(deg).toFixed(1) + '°';
+  }
+
+  function endCalibration(skipped){
+    CAL.phase = 'done';
+    CAL.weak = false;
+    var r = CAL.peakR, l = CAL.peakL, u = CAL.peakU, d = CAL.peakD;
+    if(r < MIN_SPAN && l < MIN_SPAN){                       // side axis gave us nothing
+      CAL.weak = true;
+      if(!(MAP.spanR >= SPAN_LO)) MAP.spanR = DEFAULT_SPAN;
+      if(!(MAP.spanL >= SPAN_LO)) MAP.spanL = DEFAULT_SPAN;
+    } else {
+      if(r < MIN_SPAN) r = l;
+      if(l < MIN_SPAN) l = r;
+      MAP.spanR = clamp(r, SPAN_LO, SPAN_HI);
+      MAP.spanL = clamp(l, SPAN_LO, SPAN_HI);
+    }
+    if(u < MIN_SPAN && d < MIN_SPAN){                       // up/down axis gave us nothing
+      CAL.weak = true;
+      if(!(MAP.spanU >= SPAN_LO)) MAP.spanU = DEFAULT_SPAN;
+      if(!(MAP.spanD >= SPAN_LO)) MAP.spanD = DEFAULT_SPAN;
+    } else {
+      if(u < MIN_SPAN) u = d;
+      if(d < MIN_SPAN) d = u;
+      MAP.spanU = clamp(u, SPAN_LO, SPAN_HI);
+      MAP.spanD = clamp(d, SPAN_LO, SPAN_HI);
+    }
+    MAP.roll0  = CAL.haveNeutral ? CAL.roll0  : (rollNow  || MAP.roll0  || 0);
+    MAP.pitch0 = CAL.haveNeutral ? CAL.pitch0 : (pitchNow || MAP.pitch0 || 0);
+    MAP.ready = true;
+    savePrefs();
+    CAL.buf = [];
+    show(null);
+    S.lives = 3; S.score = 0;
+    resetWorld();
+    S.mode = 'run'; last = 0;
+    syncHud();
+    if(CAL.noSensor){
+      toast('مفيش حساس حركة في المتصفح ده — اسحب بصبعك في أي مكان على الشاشة', true);
+      sensorUI();
+    }
+    else if(CAL.weak) toast('الحساس اتحرك قليل — استخدمنا إعداد افتراضي', true);
+    else if(!skipped) toast('تمام: ' + Math.round(MAP.spanR) + '° / ' + Math.round(MAP.spanU) + '°');
+  }
+
+  function askMotion(){
+    return new Promise(function(resolve){
+      var needs = (typeof DeviceMotionEvent !== 'undefined') &&
+                  typeof DeviceMotionEvent.requestPermission === 'function';
+      if(!needs){ resolve(true); return; }
+      DeviceMotionEvent.requestPermission().then(function(r){
+        if(r==='granted' && typeof DeviceOrientationEvent!=='undefined' &&
+           typeof DeviceOrientationEvent.requestPermission==='function'){
+          DeviceOrientationEvent.requestPermission().then(function(){ resolve(true); }).catch(function(){ resolve(true); });
+        } else resolve(r==='granted');
+      }).catch(function(){ resolve(false); });
+    });
+  }
+  window.addEventListener('devicemotion', onMotion, {passive:true});
+  window.addEventListener('deviceorientation', onOrient, {passive:true});
+
+  // ---------- keyboard / touch ----------
+  window.addEventListener('keydown', function(e){
+    if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ S.keys.l=true; S.inputMode='keys'; e.preventDefault(); }
+    if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ S.keys.r=true; S.inputMode='keys'; e.preventDefault(); }
+    if(e.key==='ArrowUp'||e.key==='w'||e.key==='W'){ S.keys.u=true; S.inputMode='keys'; e.preventDefault(); }
+    if(e.key==='ArrowDown'||e.key==='s'||e.key==='S'){ S.keys.d=true; S.inputMode='keys'; e.preventDefault(); }
+    if(e.key===' '||e.key==='Enter'){
+      if(S.mode==='start') startRun(false);
+      else if(S.mode==='over') startRun(true);
+    }
+  });
+  window.addEventListener('keyup', function(e){
+    if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') S.keys.l=false;
+    if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') S.keys.r=false;
+    if(e.key==='ArrowUp'||e.key==='w'||e.key==='W') S.keys.u=false;
+    if(e.key==='ArrowDown'||e.key==='s'||e.key==='S') S.keys.d=false;
+  });
+
+  // ---------- touch: a first-class control, not a fallback ----------
+  // Grab anywhere. The square keeps its place when the finger lands and then tracks the finger 1:1:
+  // a full screen width of drag covers the whole play width. No dead zone, no jump, no lag.
+  // A fast One Euro only removes finger jitter; it passes motion through within about one frame.
+  var TX = new OneEuro(40, 0.10, 1.0), TY = new OneEuro(40, 0.10, 1.0);
+  var drag = {on:false, id:null, kind:'', x:0, y:0, px:0, py:0};
+  function dragStart(cx, cy, kind, id){
+    drag.on = true; drag.kind = kind; drag.id = id;
+    drag.x = cx; drag.y = cy;
+    drag.px = S.px || 0; drag.py = S.py || 0;
+    TX.reset(); TY.reset();
+    S.inputMode = 'touch';
+  }
+  function dragMove(cx, cy){
+    if(!drag.on) return;
+    S.touchRawX = clamp(drag.px + (cx - drag.x) * ((2*PLAY_LIMIT_X) / Math.max(1,W)), -PLAY_LIMIT_X, PLAY_LIMIT_X);
+    S.touchRawY = clamp(drag.py + (drag.y - cy) * ((2*PLAY_LIMIT_Y) / Math.max(1,H)), -PLAY_LIMIT_Y, PLAY_LIMIT_Y);
+    S.inputMode = 'touch';
+  }
+  function dragEnd(){ drag.on = false; drag.id = null; drag.kind = ''; }
+  function isControl(t){
+    if(!t || !t.closest) return false;
+    return !!t.closest('button, input, a, label, select, textarea, .mini, .go, #sens');
+  }
+  var lastTouchAt = 0;
+  window.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1 || isControl(e.target)) return;
+    var t = e.touches[0];
+    lastTouchAt = performance.now();
+    dragStart(t.clientX, t.clientY, 'touch', t.identifier);
+    if(S.mode === 'run') e.preventDefault();
+  }, {passive:false});
+  window.addEventListener('touchmove', function(e){
+    if(drag.on && drag.kind === 'touch'){
+      for(var i=0;i<e.touches.length;i++){
+        if(e.touches[i].identifier === drag.id){ dragMove(e.touches[i].clientX, e.touches[i].clientY); break; }
+      }
+    }
+    if(S.mode === 'run') e.preventDefault();
+  }, {passive:false});
+  window.addEventListener('touchend', function(){ if(drag.kind === 'touch') dragEnd(); }, {passive:true});
+  window.addEventListener('touchcancel', function(){ if(drag.kind === 'touch') dragEnd(); }, {passive:true});
+  window.addEventListener('pointerdown', function(e){
+    if(performance.now() - lastTouchAt < 900) return;   // this browser already sends touch events
+    if(isControl(e.target)) return;
+    dragStart(e.clientX, e.clientY, 'pointer', e.pointerId);
+  });
+  window.addEventListener('pointermove', function(e){
+    if(drag.on && drag.kind === 'pointer') dragMove(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', function(){ if(drag.kind === 'pointer') dragEnd(); });
+  window.addEventListener('pointercancel', function(){ if(drag.kind === 'pointer') dragEnd(); });
+
+  // ---------- walls ----------
+  // how far the opening must move between one wall and the next: more than the two
+  // tolerance bands put together, so standing still can never carry you through.
+  function minMoveNow(){
+    return clamp(2.1*(S.gap - PLAYER_HALF) + 0.05, 0.26, 0.82);
+  }
+  function newWall(z, lastGx, lastGy){
+    var limX = WALL_X - S.gap, limY = FLOOR_Y - S.gapY;
+    var jumpX = 0.72, jumpY = 0.58;
+    var gx, gy;
+    if(lastGx === null || lastGx === undefined){
+      gx = (Math.random()*2-1)*limX*0.8;
+      gy = (Math.random()*2-1)*limY*0.8;
+    } else {
+      var need = minMoveNow(), best = null, bestD = -1;
+      for(var t=0;t<48;t++){
+        var cx2 = clamp(lastGx + (Math.random()*2-1)*jumpX, -limX, limX);
+        var cy2 = clamp(lastGy + (Math.random()*2-1)*jumpY, -limY, limY);
+        var d = Math.sqrt((cx2-lastGx)*(cx2-lastGx) + (cy2-lastGy)*(cy2-lastGy));
+        if(d >= need){ best = [cx2, cy2]; bestD = d; break; }
+        if(d > bestD){ bestD = d; best = [cx2, cy2]; }
+      }
+      gx = best[0]; gy = best[1];
+    }
+    S.wallN = (S.wallN||0) + 1;
+    var w = {z:z, gx:gx, gy:gy, gw:S.gap, gh:S.gapY, hit:false, done:false, seed:S.wallN,
+             gaps:[{gx:gx, gy:gy, gw:S.gap, gh:S.gapY}], kind:'plain', slideX:0, boost:1};
+    // the wall kinds unlock with score, so the first twenty seconds still teach
+    var r = Math.random(), sc = S.score;
+    if(sc >= 26 && r < 0.15){
+      w.boost = 1.45; w.kind = 'fast';
+    } else if(sc >= 16 && r < 0.36){
+      var dir = (gx > 0) ? -1 : 1;
+      var gx2 = clamp(gx + dir*(2*S.gap + 0.30), -limX, limX);
+      if(Math.abs(gx2 - gx) > 2*S.gap + 0.14){
+        w.gaps.push({gx:gx2, gy:gy, gw:S.gap, gh:S.gapY});
+        w.kind = 'double';
+      }
+    } else if(sc >= 8 && r < 0.54){
+      w.slideX = (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random()*0.4) * (S.speed/22);
+      w.kind = 'slide';
+    }
+    return w;
+  }
+  function fillAhead(){
+    while(S.walls.length && S.walls.length < 6){
+      var last = S.walls[S.walls.length-1];
+      S.walls.push(newWall(last.z + S.speed * S.beat(), last.gx, last.gy));
+    }
+  }
+  S.beat = function(){ var k = clamp(S.runT/60,0,1); return CFG.beat0 + (CFG.beatMin-CFG.beat0)*k; };
+
+  function resetWorld(){
+    S.walls = [];
+    S.runT = 0; S.speed = CFG.speed0; S.gap = CFG.gap0; S.gapY = CFG.gapY0;
+    S.px = 0; S.py = 0; S.target = 0; S.tiltSmooth = 0; S.tiltSmoothY = 0;
+    S.touchX = null; S.touchY = null; S.touchRawX = 0; S.touchRawY = 0;
+    drag.on = false; drag.id = null; drag.kind = '';
+    TX.reset(); TY.reset();
+    S.hitFlash = 0; S.shake = 0; S.glow = 0;
+    FR.reset(); FP.reset(); lastTiltT = 0;
+    rollFilt = rollNow; pitchFilt = pitchNow; rollShow = rollNow; pitchShow = pitchNow;
+    S.walls.push(newWall(SPAWN_Z, null, null));
+    for(var i=0;i<6;i++) fillAhead();
+  }
+
+  // ---------- flow ----------
+  function show(which){
+    ['ovStart','ovCal','ovOver'].forEach(function(id){ el(id).classList.toggle('hide', id!==which); });
+  }
+  function toast(msg, bad){
+    var t = el('toast');
+    t.textContent = msg;
+    t.classList.toggle('bad', !!bad);
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove('on'); }, 1300);
+  }
+  function syncHud(){
+    el('score').textContent = String(S.score);
+    el('best').textContent = String(Math.max(S.best, S.score));
+    el('best').style.color = (S.score > S.best) ? '#7cffc9' : '';
+    var cp = el('comboPill');
+    if(S.combo >= 2){
+      cp.style.display = '';
+      el('combo').textContent = String(S.combo);
+      cp.style.borderColor = S.combo >= 10 ? 'rgba(124,255,201,.7)' : 'rgba(92,225,255,.4)';
+      if(S.comboPulse){ cp.classList.add('pop'); setTimeout(function(){ cp.classList.remove('pop'); }, 120); S.comboPulse = 0; }
+    } else cp.style.display = 'none';
+    var hearts = '';
+    for(var i=0;i<3;i++) hearts += (i<S.lives) ? '♥' : '<span class="gone">♥</span>';
+    el('lives').innerHTML = hearts;
+    var k = clamp(S.runT/CFG.rampSec,0,1);
+    el('prog').style.width = Math.round(k*100) + '%';
+  }
+
+  function startRun(instant){
+    el('btnStart').blur(); if(el('btnAgain').blur) el('btnAgain').blur();
+    audioInit();
+    S.lives = 3; S.score = 0;
+    if(instant){                       // restart: same calibration, no prompt, no countdown
+      resetWorld(); S.mode = 'run'; show(null); syncHud(); last = 0; toast('يلا');
+      return;
+    }
+    askMotion().then(function(ok){
+      if(!ok) toast('الحركة مقفولة، العب بالسحب', true);
+      resetWorld();
+      beginCalibration();
+    });
+  }
+
+  function recenter(){
+    MAP.roll0 = rollShow || rollNow || MAP.roll0;
+    CAL.roll0 = MAP.roll0; CAL.haveNeutral = true;
+    S.tiltSmooth = 0; S.px = 0; S.target = 0;
+    toast('اتظبط على وضعك');
+  }
+
+  function syncInvertLabel(){
+    var b = el('btnInvert');
+    if(b) b.textContent = MAP.invert ? 'معكوس' : 'اعكس';
+  }
+
+  function gameOver(){
+    S.mode = 'over';
+    S.newRecord = (S.score > S.best) && S.score > 0;
+    el('overRec').classList.toggle('on', S.newRecord);
+    if(S.newRecord){ sfxRecord(); buzz([30,60,30]); }
+    audioBed(0);
+    if(S.score > S.best){
+      S.best = S.score;
+      try { localStorage.setItem('meyl.best2', String(S.best)); } catch(e){}
+    }
+    el('overScore').textContent = String(S.score);
+    el('overBest').textContent = String(S.best);
+    el('overWhy').textContent = 'عدّيت ' + S.score + ' حيطة.';
+    show('ovOver');
+    syncHud();
+  }
+
+  // ---------- update ----------
+  function update(dt){
+    if(S.mode==='cal'){ calTick(); return; }
+    if(S.mode!=='run') return;
+
+    S.runT += dt;
+    S.scroll += S.speed*dt;
+    var k = clamp(S.runT/CFG.rampSec, 0, 1);
+    var kg = clamp(S.runT/CFG.gapRampSec, 0, 1);
+    S.speed = CFG.speed0 + (CFG.speedMax-CFG.speed0)*k;
+    S.gap   = CFG.gap0   + (CFG.gapMin-CFG.gap0)*kg;
+    S.gapY  = CFG.gapY0  + (CFG.gapYMin-CFG.gapY0)*kg;
+
+    updateTilt();
+    var wantX = 0, wantY = 0;
+    if(S.inputMode==='keys'){
+      wantX = (S.keys.r?1:0) - (S.keys.l?1:0);
+      wantY = (S.keys.u?1:0) - (S.keys.d?1:0);
+    } else if(S.inputMode==='touch'){
+      var tnow = performance.now()/1000;
+      S.touchX = TX.filter(S.touchRawX||0, tnow);
+      S.touchY = TY.filter(S.touchRawY||0, tnow);
+      wantX = (S.touchX||0)/PLAY_LIMIT_X;
+      // the finger owns the horizontal axis; the vertical axis stays with the sensor while it is live,
+      // and falls back to the finger when the device reports no motion at all
+      wantY = S.tiltOn ? S.tiltRawY : (S.touchY||0)/PLAY_LIMIT_Y;
+    } else {
+      wantX = S.tiltOn ? S.tiltRaw : 0;
+      wantY = S.tiltOn ? S.tiltRawY : 0;
+    }
+
+    // no easing at all: this frame's lean is this frame's position. Nothing to catch up with.
+    S.tiltSmooth  = clamp(wantX, -1, 1);
+    S.tiltSmoothY = clamp(wantY, -1, 1);
+    S.px = S.tiltSmooth * PLAY_LIMIT_X;
+    S.py = -S.tiltSmoothY * PLAY_LIMIT_Y;      // tilt the top away -> up
+    S.target = S.px;
+    if(S.freeze) return;          // test hook: hold the world still for a screenshot
+
+    for(var i=0;i<S.walls.length;i++){
+      var w = S.walls[i];
+      w.z -= S.speed*(w.boost||1)*dt;
+      if(w.slideX){
+        var limS = WALL_X - w.gw;
+        w.gaps[0].gx += w.slideX*dt;
+        if(w.gaps[0].gx > limS){ w.gaps[0].gx = limS; w.slideX = -w.slideX; }
+        if(w.gaps[0].gx < -limS){ w.gaps[0].gx = -limS; w.slideX = -w.slideX; }
+        w.gx = w.gaps[0].gx;
+      }
+      if(!w.done && w.z <= PLAYER_Z){
+        w.done = true;
+        var near = w.gaps[0], nd = 99;
+        for(var gi=0; gi<w.gaps.length; gi++){
+          var gg = w.gaps[gi];
+          var dd = Math.abs(S.px-gg.gx) + Math.abs(S.py-gg.gy);
+          if(dd < nd){ nd = dd; near = gg; }
+        }
+        var okX = Math.abs(S.px - near.gx) <= (near.gw - PLAYER_HALF);
+        var okY = Math.abs(S.py - near.gy) <= (near.gh - PLAYER_HALF);
+        var inAny = false;
+        for(var gj=0; gj<w.gaps.length; gj++){
+          var gk = w.gaps[gj];
+          if(Math.abs(S.px-gk.gx) <= (gk.gw-PLAYER_HALF) && Math.abs(S.py-gk.gy) <= (gk.gh-PLAYER_HALF)){ inAny = true; break; }
+        }
+        okX = okX || inAny; okY = okY || inAny;
+        if(inAny){
+          S.score++; S.combo++; S.comboPulse = 1;
+          if(S.combo > S.comboBest) S.comboBest = S.combo;
+          S.glow = 1; syncHud();
+          S.flash = {t:1, gx:near.gx, gw:near.gw, gy:near.gy, gh:near.gh, ok:true};
+          sfxWhoosh(S.px);
+          sfxTick(S.combo);
+        } else {
+          w.hit = true; S.lives--; S.hitFlash = 1; S.shake = 1;
+          S.combo = 0; sfxHit(); buzz(45);
+          S.flash = {t:1, gx:near.gx, gw:near.gw, gy:near.gy, gh:near.gh, ok:false, ax:(okX?'y':'x')};
+          toast(okX ? (S.py > near.gy ? 'خبطت — كان لازم فوق' : 'خبطت — كان لازم تحت')
+                    : (S.px > near.gx ? 'خبطت — كان لازم شمال' : 'خبطت — كان لازم يمين'), true);
+          syncHud();
+          if(S.lives <= 0){ gameOver(); return; }
+        }
+      }
+    }
+    S.walls = S.walls.filter(function(w){ return w.z > -1.4; });
+    fillAhead();
+
+    if(S.flash) S.flash.t = Math.max(0, S.flash.t - dt*2.9);
+    S.hitFlash = Math.max(0, S.hitFlash - dt*2.2);
+    S.shake = Math.max(0, S.shake - dt*3.5);
+    S.glow = Math.max(0, S.glow - dt*3);
+    S.hudT = (S.hudT||0) + dt;
+    if(S.hudT > 0.2){
+      S.hudT = 0; syncHud();
+      audioBed(clamp((S.speed-CFG.speed0)/(CFG.speedMax-CFG.speed0),0,1));
+      setMotionUI(performance.now() - Math.max(S.motionAt||0, S.orientAt||0));
+    }
+  }
+
+  // ---------- look: stone corridor, torchlight, haze ----------
+  var CAM = {cx:0, cy:0, f:1};
+  var GRAIN = (function(){
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d');
+    for(var i=0;i<2600;i++){
+      var v = 96 + (Math.random()*128|0);
+      g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v*0.92|0) + ',' + (0.10+Math.random()*0.22) + ')';
+      g.fillRect(Math.random()*64|0, Math.random()*64|0, 1, 1);
+    }
+    return c;
+  })();
+  var GRAINP = null;
+  function projX(x,z,cx,f){ return cx + x*f/z; }
+  function projY(y,z,cy,f){ return cy + y*f/z; }
+  function px(x,z){ return CAM.cx + x*CAM.f/z; }
+  function py(y,z){ return CAM.cy + y*CAM.f/z; }
+  function hash(n){ var v = Math.sin(n*127.1+31.7)*43758.5453; return v - Math.floor(v); }
+  function fill4(a,b,c,d,col,al){
+    ctx.beginPath();
+    ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(c[0],c[1]); ctx.lineTo(d[0],d[1]);
+    ctx.closePath();
+    if(al!==undefined && al<1) ctx.globalAlpha = al;
+    ctx.fillStyle = col; ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function bevel(a,b,c,d){
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,240,208,0.13)';
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath(); ctx.moveTo(c[0],c[1]); ctx.lineTo(d[0],d[1]); ctx.stroke();
+  }
+
+  // ---------- sound: synthesised, no files ----------
+  var AUD = {ctx:null, master:null, on:true, bed:null, noise:null, started:false};
+  function audioInit(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    if(AUD.ctx){ if(AUD.ctx.state === 'suspended') AUD.ctx.resume(); return; }
+    var c = new AC();
+    AUD.ctx = c;
+    AUD.master = c.createGain();
+    AUD.master.gain.value = 0.85;
+    AUD.master.connect(c.destination);
+    var n = Math.floor(c.sampleRate*0.45);
+    var b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for(var i=0;i<n;i++) d[i] = Math.random()*2-1;
+    AUD.noise = b;
+    var g = c.createGain(); g.gain.value = 0.0; g.connect(AUD.master);
+    var lp = c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 200; lp.Q.value = 4; lp.connect(g);
+    var o1 = c.createOscillator(); o1.type='sawtooth'; o1.frequency.value = 55; o1.connect(lp);
+    var o2 = c.createOscillator(); o2.type='sine'; o2.frequency.value = 82.5; o2.connect(lp);
+    var o3 = c.createOscillator(); o3.type='sine'; o3.frequency.value = 41.2; o3.connect(lp);
+    o1.start(); o2.start(); o3.start();
+    AUD.bed = {lp:lp, g:g};
+  }
+  function audioBed(k){        // k = 0..1 how fast the corridor is
+    if(!AUD.ctx || !AUD.bed) return;
+    var t = AUD.ctx.currentTime;
+    var target = AUD.on ? (0.020 + 0.055*k) : 0;
+    AUD.bed.g.gain.setTargetAtTime(target, t, 0.25);
+    AUD.bed.lp.frequency.setTargetAtTime(170 + 820*k, t, 0.4);
+  }
+  function sfxWhoosh(pan){
+    var c = AUD.ctx; if(!c || !AUD.on) return;
+    var t = c.currentTime;
+    var s = c.createBufferSource(); s.buffer = AUD.noise;
+    var bp = c.createBiquadFilter(); bp.type='bandpass'; bp.Q.value = 1.1;
+    bp.frequency.setValueAtTime(1100, t);
+    bp.frequency.exponentialRampToValueAtTime(160, t+0.22);
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.20, t+0.035);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.24);
+    s.connect(bp); bp.connect(g);
+    if(c.createStereoPanner){
+      var p = c.createStereoPanner(); p.pan.value = clamp(pan||0,-1,1);
+      g.connect(p); p.connect(AUD.master);
+    } else g.connect(AUD.master);
+    s.start(t); s.stop(t+0.28);
+  }
+  function sfxHit(){
+    var c = AUD.ctx; if(!c || !AUD.on) return;
+    var t = c.currentTime;
+    var o = c.createOscillator(); o.type='sine';
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(38, t+0.22);
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.42, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.30);
+    o.connect(g); g.connect(AUD.master); o.start(t); o.stop(t+0.32);
+    var s = c.createBufferSource(); s.buffer = AUD.noise;
+    var lp = c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 900;
+    var g2 = c.createGain();
+    g2.gain.setValueAtTime(0.30, t);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t+0.16);
+    s.connect(lp); lp.connect(g2); g2.connect(AUD.master);
+    s.start(t); s.stop(t+0.18);
+  }
+  function sfxTick(n){
+    var c = AUD.ctx; if(!c || !AUD.on) return;
+    var t = c.currentTime;
+    var o = c.createOscillator(); o.type='triangle';
+    var f = 560 + Math.min(14, n)*48;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f*1.5, t+0.07);
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.13, t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.10);
+    o.connect(g); g.connect(AUD.master); o.start(t); o.stop(t+0.12);
+  }
+  function sfxRecord(){
+    var c = AUD.ctx; if(!c || !AUD.on) return;
+    var t0 = c.currentTime;
+    [0,4,7,12].forEach(function(semi, i){
+      var t = t0 + i*0.10;
+      var o = c.createOscillator(); o.type='triangle';
+      o.frequency.value = 440*Math.pow(2, semi/12);
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.30);
+      o.connect(g); g.connect(AUD.master); o.start(t); o.stop(t+0.32);
+    });
+  }
+  function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  // ---------- textures, drawn once into images ----------
+  var ART = {wall:[], floor:[], ready:0};
+  (function(){
+    var src = window.__ART || {};
+    var want = [['wall', src.wall0], ['wall', src.wall1], ['floor', src.floor0]];
+    want.forEach(function(w){
+      if(!w[1]) return;
+      var im = new Image();
+      im.onload = function(){ ART.ready++; };
+      im.src = w[1];
+      ART[w[0]].push(im);
+    });
+  })();
+
+  function texQuad(img, p1, p2, p3, p4, sx, sy, sw, sh){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]);
+    ctx.lineTo(p3[0],p3[1]); ctx.lineTo(p4[0],p4[1]);
+    ctx.closePath();
+    ctx.clip();
+    var a = (p2[0]-p1[0])/sw, b = (p2[1]-p1[1])/sw;
+    var c = (p4[0]-p1[0])/sh, d = (p4[1]-p1[1])/sh;
+    ctx.transform(a,b,c,d,p1[0],p1[1]);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    ctx.restore();
+  }
+
+  var TORCH = [], TSPAN = 7.6;
+  function updateTorches(){
+    TORCH.length = 0;
+    var off = S.scroll % TSPAN;
+    for(var k=0;k<5;k++){
+      var z = k*TSPAN - off + 1.6;
+      if(z < 0.8 || z > 24) continue;
+      TORCH.push({z:z, s:(k%2 ? -1 : 1), ph:k*2.1});
+    }
+  }
+  function torchLight(z, s){
+    var sum = 0;
+    for(var i=0;i<TORCH.length;i++){
+      var t = TORCH[i];
+      if(s && t.s !== s) continue;
+      var d = (z - t.z)/(s ? 2.4 : 3.0);
+      sum += 1/(1+d*d);
+    }
+    return sum;
+  }
+  function stoneCol(z, s, seed, kind){
+    var fog = clamp((z-2.0)/15, 0, 1);
+    var amb = 0.16 + 0.52*Math.pow(1-fog, 1.8);
+    var lt = s ? Math.min(1.7, torchLight(z, s)) : Math.min(1.15, 0.85*torchLight(z, 0));
+    var n = 0.68 + 0.62*hash(seed);
+    var r0, g0, b0;
+    if(kind===1){ r0=104; g0=96; b0=80; }
+    else if(kind===2){ r0=98; g0=90; b0=74; }
+    else { r0=136; g0=124; b0=100; }
+    var v = amb*n;
+    var r = r0*v + lt*128, g = g0*v + lt*74, b = b0*v + lt*28;
+    var hz = clamp((z-9)/16, 0, 1);
+    hz = hz*hz;
+    r += (38-r)*hz; g += (29-g)*hz; b += (24-b)*hz;
+    return 'rgb(' + (r|0) + ',' + (g|0) + ',' + (b|0) + ')';
+  }
+
+  function drawCorridor(){
+    var STEP = 1.5, ROWS = 13, off = S.scroll % STEP;
+    var wallTex = ART.wall, floorTex = ART.floor;
+    for(var i=ROWS-1;i>=0;i--){
+      var za = Z_NEAR + i*STEP - off, zb = za + STEP;
+      if(zb <= Z_NEAR + 0.02) continue;
+      var z0 = Math.max(za, Z_NEAR);
+      var M = clamp(z0*0.007, 0.006, 0.10);
+      var zc = (z0+zb)/2;
+      // floor
+      var f1=[px(-WALL_X,zb-M),py(FLOOR_Y,zb-M)], f2=[px(WALL_X,zb-M),py(FLOOR_Y,zb-M)];
+      var f3=[px(WALL_X,z0+M),py(FLOOR_Y,z0+M)], f4=[px(-WALL_X,z0+M),py(FLOOR_Y,z0+M)];
+      var fi = floorTex.length ? floorTex[i % floorTex.length] : null;
+      var PPU = 64;                              // texels per world unit: same stone size at any depth
+      var fsw = Math.min(256, 2*WALL_X*PPU), fsh = Math.min(256, STEP*PPU);
+      if(fi && fi.complete){
+        texQuad(fi, f4, f3, f2, f1, ((z0*PPU)|0) % Math.max(1,256-fsw), ((z0*PPU)|0) % Math.max(1,256-fsh), fsw, fsh);
+      } else {
+        fill4(f4,f3,f2,f1, stoneCol(zc,0,i*7+1,1));
+      }
+      // ceiling: darker stone, plain shade
+      var c1=[px(-WALL_X,z0+M),py(CEIL_Y,z0+M)], c2=[px(WALL_X,z0+M),py(CEIL_Y,z0+M)];
+      var c3=[px(WALL_X,zb-M),py(CEIL_Y,zb-M)], c4=[px(-WALL_X,zb-M),py(CEIL_Y,zb-M)];
+      var ci = wallTex.length ? wallTex[(i+1) % wallTex.length] : null;
+      var csw = Math.min(256, 2*WALL_X*PPU), csh = Math.min(256, STEP*PPU);
+      if(ci && ci.complete){
+        texQuad(ci, c1, c2, c3, c4, ((z0*PPU)|0) % Math.max(1,256-csw), 40, csw, csh);
+        fill4(c1,c2,c3,c4, 'rgba(6,5,4,0.62)');
+      } else {
+        fill4(c1,c2,c3,c4, stoneCol(zc,0,i*7+3,2));
+      }
+      // side walls: two courses, textured, with the texture stuck to the wall as it passes
+      for(var s2=-1;s2<=1;s2+=2){
+        var x = s2*WALL_X;
+        for(var c=0;c<2;c++){
+          var yA = (c===0) ? CEIL_Y : 0;
+          var yB = (c===0) ? 0 : FLOOR_Y;
+          var w1=[px(x,z0+M),py(yA+M,z0+M)], w2=[px(x,zb-M),py(yA+M,zb-M)];
+          var w3=[px(x,zb-M),py(yB-M,zb-M)], w4=[px(x,z0+M),py(yB-M,z0+M)];
+          var wi = wallTex.length ? wallTex[(i*3 + c + (s2>0?1:0)) % wallTex.length] : null;
+          var wsw = Math.min(256, STEP*PPU), wsh = Math.min(256, 0.85*PPU);
+          if(wi && wi.complete){
+            texQuad(wi, w1, w2, w3, w4, ((z0*PPU)|0) % Math.max(1,256-wsw), c*Math.floor(128-wsh) + 8, wsw, wsh);
+          } else {
+            fill4(w1,w2,w3,w4, stoneCol(zc, s2, i*11+c*5+s2, 0));
+          }
+        }
+      }
+    }
+    // the far end of the tunnel: light, not a black wall
+    var zFar = Z_NEAR + ROWS*STEP - off - 0.06;
+    if(zFar > Z_NEAR + 0.1){
+      var fx1 = px(-WALL_X, zFar), fx2 = px(WALL_X, zFar);
+      var fy1 = py(CEIL_Y, zFar), fy2 = py(FLOOR_Y, zFar);
+      var fr = Math.max(8, Math.max(fx2-fx1, fy2-fy1)*0.8);
+      var fg2 = ctx.createRadialGradient((fx1+fx2)/2, (fy1+fy2)/2, 0, (fx1+fx2)/2, (fy1+fy2)/2, fr);
+      fg2.addColorStop(0,   'rgba(255,178,104,0.60)');
+      fg2.addColorStop(0.45,'rgba(150,74,30,0.55)');
+      fg2.addColorStop(1,   'rgba(26,17,12,0.92)');
+      ctx.fillStyle = fg2;
+      ctx.fillRect(fx1, fy1, Math.max(0,fx2-fx1), Math.max(0,fy2-fy1));
+    }
+  }
+
+  // ---------- the slab: solid face, carved motif, dark metal frame ----------
+  function drawMotif(w){
+    var s = CAM.f/w.z, seed = w.seed||0;
+    var gl = clamp(w.gx-w.gw,-WALL_X,WALL_X), gr = clamp(w.gx+w.gw,-WALL_X,WALL_X);
+    var gt = clamp(w.gy-w.gh,CEIL_Y,FLOOR_Y), gb = clamp(w.gy+w.gh,CEIL_Y,FLOOR_Y);
+    // put the glyph on the largest free panel of the slab, so the opening never eats it
+    var panels = [];
+    var fp = facePieces(w);
+    for(var fi=0;fi<fp.length;fi++){
+      panels.push({x0:fp[fi][0], x1:fp[fi][1], y0:fp[fi][2], y1:fp[fi][3]});
+    }
+    if(!panels.length) panels.push({x0:-WALL_X, x1:WALL_X, y0:CEIL_Y, y1:FLOOR_Y});
+    var best = panels[0], bestA = -1;
+    for(var pi=0;pi<panels.length;pi++){
+      var pn = panels[pi];
+      var a = Math.max(0, pn.x1-pn.x0) * Math.max(0, pn.y1-pn.y0);
+      if(a > bestA){ bestA = a; best = pn; }
+    }
+    var pw = Math.max(0.05, best.x1-best.x0), ph = Math.max(0.05, best.y1-best.y0);
+    var fit = Math.min(pw/1.25, ph/1.05);
+
+    ctx.save();
+    ctx.translate(CAM.cx, CAM.cy);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.rect(-WALL_X, CEIL_Y, 2*WALL_X, FLOOR_Y-CEIL_Y);
+    for(var ci2=0;ci2<w.gaps.length;ci2++){
+      var cg = w.gaps[ci2];
+      ctx.rect(clamp(cg.gx-cg.gw,-WALL_X,WALL_X), clamp(cg.gy-cg.gh,CEIL_Y,FLOOR_Y),
+               Math.min(2*WALL_X, 2*cg.gw), Math.min(FLOOR_Y-CEIL_Y, 2*cg.gh));
+    }
+    ctx.clip('evenodd');
+
+    var kind = seed % 3;
+    var tilt = (hash(seed*1.7)-0.5)*0.30;
+    ctx.translate((best.x0+best.x1)/2, (best.y0+best.y1)/2);
+    ctx.scale(fit, fit);
+    ctx.rotate(tilt);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    function pass(pathFn, wid, col){
+      ctx.strokeStyle = col; ctx.lineWidth = wid; pathFn(); ctx.stroke();
+    }
+    function glyph(pathFn, wid){
+      pass(pathFn, wid*3.4, 'rgba(255,138,52,0.16)');   // glow
+      pass(pathFn, wid*2.4, 'rgba(24,12,6,0.92)');      // carved shadow
+      pass(pathFn, wid,     'rgba(255,166,74,0.95)');   // the ember line
+    }
+    if(kind===0){                       // the eye
+      var eye = function(){ ctx.beginPath(); ctx.moveTo(-0.46,0);
+        ctx.quadraticCurveTo(0,-0.34,0.46,0); ctx.quadraticCurveTo(0,0.34,-0.46,0); };
+      glyph(eye, 0.050);
+      ctx.fillStyle = 'rgba(16,8,5,0.96)';
+      ctx.beginPath(); ctx.moveTo(0,-0.165); ctx.lineTo(0.055,0); ctx.lineTo(0,0.165); ctx.lineTo(-0.055,0);
+      ctx.closePath(); ctx.fill();
+      var brow = function(){ ctx.beginPath();
+        ctx.moveTo(-0.50,-0.30); ctx.lineTo(-0.10,-0.42);
+        ctx.moveTo(0.50,-0.30);  ctx.lineTo(0.10,-0.42); };
+      glyph(brow, 0.036);
+    } else if(kind===1){                // stacked chevrons
+      for(var i=0;i<3;i++){
+        (function(y0,a){
+          var ch = function(){ ctx.beginPath(); ctx.moveTo(-0.40,y0); ctx.lineTo(0,y0+0.22); ctx.lineTo(0.40,y0); };
+          pass(ch, 0.14, 'rgba(255,138,52,' + (0.14*a) + ')');
+          pass(ch, 0.10, 'rgba(24,12,6,0.9)');
+          pass(ch, 0.042, 'rgba(255,166,74,' + a + ')');
+        })(-0.34 + i*0.30, 0.95 - i*0.16);
+      }
+    } else {                            // teeth over a bar
+      ctx.fillStyle = 'rgba(26,13,7,0.9)';
+      ctx.beginPath();
+      for(var j=0;j<7;j++){
+        var x0 = -0.54 + j*0.18;
+        ctx.moveTo(x0, 0.34); ctx.lineTo(x0+0.09, 0.10); ctx.lineTo(x0+0.18, 0.34);
+      }
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,166,74,0.75)'; ctx.lineWidth = 0.028; ctx.stroke();
+      var bar = function(){ ctx.beginPath(); ctx.moveTo(-0.50,-0.34); ctx.lineTo(0.50,-0.34); };
+      glyph(bar, 0.040);
+    }
+    ctx.restore();
+
+    // dark metal frame around the opening
+    var mw = 0.06, s2 = s;
+    ctx.save();
+    ctx.translate(CAM.cx, CAM.cy); ctx.scale(s2, s2);
+    var metal = 'rgba(14,13,13,0.95)';
+    ctx.fillStyle = metal;
+    ctx.fillRect(gl-mw, gt-mw, (gr-gl)+2*mw, mw);
+    ctx.fillRect(gl-mw, gb,    (gr-gl)+2*mw, mw);
+    ctx.fillRect(gl-mw, gt-mw, mw, (gb-gt)+2*mw);
+    ctx.fillRect(gr,    gt-mw, mw, (gb-gt)+2*mw);
+    ctx.strokeStyle = 'rgba(150,160,170,0.30)'; ctx.lineWidth = 0.014;
+    ctx.beginPath();
+    ctx.moveTo(gl-mw, gt-mw); ctx.lineTo(gr+mw, gt-mw);
+    ctx.moveTo(gl-mw, gt-mw); ctx.lineTo(gl-mw, gb+mw);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function facePieces(w){
+    var gaps = w.gaps.slice().sort(function(a,b){ return a.gx-b.gx; });
+    var out = [], cur = -WALL_X;
+    for(var i=0;i<gaps.length;i++){
+      var g = gaps[i];
+      var gl = clamp(g.gx-g.gw,-WALL_X,WALL_X), gr = clamp(g.gx+g.gw,-WALL_X,WALL_X);
+      var gt = clamp(g.gy-g.gh,CEIL_Y,FLOOR_Y), gb = clamp(g.gy+g.gh,CEIL_Y,FLOOR_Y);
+      if(gl > cur + 0.001) out.push([cur, gl, CEIL_Y, FLOOR_Y]);
+      if(gt > CEIL_Y + 0.001) out.push([gl, gr, CEIL_Y, gt]);
+      if(gb < FLOOR_Y - 0.001) out.push([gl, gr, gb, FLOOR_Y]);
+      if(gr > cur) cur = gr;
+    }
+    if(cur < WALL_X - 0.001) out.push([cur, WALL_X, CEIL_Y, FLOOR_Y]);
+    return out;
+  }
+
+  function drawSlab(w){
+    var z = w.z, zb = z + 0.85;
+    var fog = clamp((z-3)/22, 0, 1);
+    var v = 0.42 + 0.62*(1-fog)*(1-fog);
+    var face = 'rgb(' + ((112*v)|0) + ',' + ((64*v)|0) + ',' + ((56*v)|0) + ')';
+    var tun  = 'rgba(9,6,5,0.88)';
+    for(var i=0;i<w.gaps.length;i++){
+      var g = w.gaps[i];
+      var gl = clamp(g.gx-g.gw,-WALL_X,WALL_X), gr = clamp(g.gx+g.gw,-WALL_X,WALL_X);
+      var gt = clamp(g.gy-g.gh,CEIL_Y,FLOOR_Y), gb = clamp(g.gy+g.gh,CEIL_Y,FLOOR_Y);
+      fill4([px(gl,z),py(gt,z)],[px(gl,zb),py(gt,zb)],[px(gl,zb),py(gb,zb)],[px(gl,z),py(gb,z)], tun);
+      fill4([px(gr,z),py(gt,z)],[px(gr,zb),py(gt,zb)],[px(gr,zb),py(gb,zb)],[px(gr,z),py(gb,z)], tun);
+      fill4([px(gl,z),py(gt,z)],[px(gr,z),py(gt,z)],[px(gr,zb),py(gt,zb)],[px(gl,zb),py(gt,zb)], tun);
+      fill4([px(gl,z),py(gb,z)],[px(gr,z),py(gb,z)],[px(gr,zb),py(gb,zb)],[px(gl,zb),py(gb,zb)], tun);
+    }
+    var pieces = facePieces(w);
+    for(var p=0;p<pieces.length;p++){
+      var pc = pieces[p];
+      fill4([px(pc[0],z),py(pc[2],z)],[px(pc[1],z),py(pc[2],z)],
+            [px(pc[1],z),py(pc[3],z)],[px(pc[0],z),py(pc[3],z)], face);
+    }
+    drawMotif(w);
+    ctx.strokeStyle = 'rgba(196,150,110,' + (0.30*(1-fog)) + ')';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.rect(px(-WALL_X,z), py(CEIL_Y,z), px(WALL_X,z)-px(-WALL_X,z), py(FLOOR_Y,z)-py(CEIL_Y,z));
+    ctx.stroke();
+  }
+
+  // ---------- the cyan box: the only clean, bright thing in the frame ----------
+  function drawTargetBox(w){
+    var g0 = w.gaps[0];
+    for(var gi2=0; gi2<w.gaps.length; gi2++){
+      if(Math.abs(S.px - w.gaps[gi2].gx) < Math.abs(S.px - g0.gx)) g0 = w.gaps[gi2];
+    }
+    var gl = clamp(g0.gx - g0.gw, -WALL_X, WALL_X), gr = clamp(g0.gx + g0.gw, -WALL_X, WALL_X);
+    var gt = clamp(g0.gy - g0.gh, CEIL_Y, FLOOR_Y), gb = clamp(g0.gy + g0.gh, CEIL_Y, FLOOR_Y);
+    var zn = Math.max(PLAYER_Z, Z_NEAR + 0.2), zf = Math.max(w.z, zn + 0.4);
+    var fx1 = px(gl,zf), fx2 = px(gr,zf), fy1 = py(gt,zf), fy2 = py(gb,zf);
+    var nx1 = px(gl,zn), nx2 = px(gr,zn), ny1 = py(gt,zn), ny2 = py(gb,zn);
+    var a = clamp(1 - (w.z - 6)/22, 0.25, 1);
+
+    ctx.strokeStyle = 'rgba(92,225,255,' + (0.42*a) + ')';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.rect(fx1, fy1, fx2-fx1, fy2-fy1);
+    ctx.moveTo(fx1,fy1); ctx.lineTo(nx1,ny1);
+    ctx.moveTo(fx2,fy1); ctx.lineTo(nx2,ny1);
+    ctx.moveTo(fx2,fy2); ctx.lineTo(nx2,ny2);
+    ctx.moveTo(fx1,fy2); ctx.lineTo(nx1,ny2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(170,245,255,' + (0.80*a) + ')';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.rect(fx1, fy1, fx2-fx1, fy2-fy1);
+    ctx.moveTo(fx1,fy1); ctx.lineTo(nx1,ny1);
+    ctx.moveTo(fx2,fy1); ctx.lineTo(nx2,ny1);
+    ctx.moveTo(fx2,fy2); ctx.lineTo(nx2,ny2);
+    ctx.moveTo(fx1,fy2); ctx.lineTo(nx1,ny2);
+    ctx.stroke();
+    // the near face is the target: your square has to end up inside this
+    ctx.strokeStyle = 'rgba(190,250,255,' + (1.0*a) + ')';
+    ctx.lineWidth = 3.4;
+    ctx.strokeRect(nx1, ny1, nx2-nx1, ny2-ny1);
+  }
+
+  function drawPlayerSquare(cx, cy, f){
+    var z = PLAYER_Z;
+    var x1 = projX(S.px - PLAYER_HALF, z, cx, f), x2 = projX(S.px + PLAYER_HALF, z, cx, f);
+    var y1 = projY(S.py - PLAYER_HALF, z, cy, f), y2 = projY(S.py + PLAYER_HALF, z, cy, f);
+    var w = x2-x1, h = y2-y1;
+
+    var next = null;
+    for(var i=0;i<S.walls.length;i++){
+      var ww = S.walls[i];
+      if(!ww.done && ww.z > z - 0.05 && (!next || ww.z < next.z)) next = ww;
+    }
+    var okX = next ? (Math.abs(S.px - next.gx) <= (next.gw - PLAYER_HALF)) : true;
+    var okY = next ? (Math.abs(S.py - next.gy) <= (next.gh - PLAYER_HALF)) : true;
+    if(next && !(okX && okY)){
+      for(var gj2=0; gj2<next.gaps.length; gj2++){
+        var gn = next.gaps[gj2];
+        if(Math.abs(S.px-gn.gx) <= (gn.gw-PLAYER_HALF) && Math.abs(S.py-gn.gy) <= (gn.gh-PLAYER_HALF)){
+          okX = true; okY = true; next = {gx:gn.gx, gy:gn.gy, gw:gn.gw, gh:gn.gh, z:next.z}; break;
+        }
+      }
+    }
+    var all = okX && okY;
+    var pulse = 0.5 + 0.5*Math.sin(performance.now()/110);
+
+    var colX = okX ? '124,255,201' : '255,170,70';
+    var colY = okY ? '124,255,201' : '255,170,70';
+    var halo = all ? '80,255,190' : '255,150,60';
+
+    if(!LOOK.hidePlayerOutline){
+      // dark backing so the square stays readable over stone and over a slab
+      ctx.fillStyle = 'rgba(3,6,10,0.62)';
+      ctx.fillRect(x1, y1, w, h);
+      ctx.strokeStyle = 'rgba(' + halo + ',' + (all ? 0.34 : 0.20 + 0.26*pulse) + ')';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(x1, y1, w, h);
+
+      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = 'rgba(' + colX + ',1)';
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1,y2); ctx.moveTo(x2,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(' + colY + ',1)';
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y1); ctx.moveTo(x1,y2); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+
+    var ch = Math.min(w,h) * 0.22;
+    if(next && !okX){
+      var dirX = (next.gx > S.px) ? 1 : -1;
+      var ex = dirX > 0 ? x2 + 9 : x1 - 9;
+      ctx.strokeStyle = 'rgba(255,170,70,' + (0.55 + 0.45*pulse) + ')';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(ex - dirX*ch*0.8, y1 + h/2 - ch*0.6);
+      ctx.lineTo(ex, y1 + h/2);
+      ctx.lineTo(ex - dirX*ch*0.8, y1 + h/2 + ch*0.6);
+      ctx.stroke();
+    }
+    if(next && !okY){
+      var dirY = (next.gy > S.py) ? 1 : -1;
+      var ey = dirY > 0 ? y2 + 9 : y1 - 9;
+      ctx.strokeStyle = 'rgba(255,170,70,' + (0.55 + 0.45*pulse) + ')';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x1 + w/2 - ch*0.6, ey - dirY*ch*0.8);
+      ctx.lineTo(x1 + w/2, ey);
+      ctx.lineTo(x1 + w/2 + ch*0.6, ey - dirY*ch*0.8);
+      ctx.stroke();
+    }
+
+    var tl = Math.min(w, h) * (LOOK.hidePlayerOutline ? 0.30 : 0.22);
+    ctx.lineWidth = LOOK.hidePlayerOutline ? 4.6 : 4;
+    ctx.strokeStyle = LOOK.hidePlayerOutline ? 'rgba(235,250,255,1)' : 'rgba(255,255,255,0.98)';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1+tl); ctx.lineTo(x1, y1); ctx.lineTo(x1+tl, y1);
+    ctx.moveTo(x2-tl, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1+tl);
+    ctx.moveTo(x2, y2-tl); ctx.lineTo(x2, y2); ctx.lineTo(x2-tl, y2);
+    ctx.moveTo(x1+tl, y2); ctx.lineTo(x1, y2); ctx.lineTo(x1, y2-tl);
+    ctx.stroke();
+  }
+
+  function render(){
+    var cx = W/2, cy = H*0.52;
+    var f = Math.min(H*0.92, W*1.15);
+    CAM.cx = cx; CAM.cy = cy; CAM.f = f;
+    var sh = S.shake*S.shake;
+    var ox = (Math.random()-0.5)*14*sh, oy = (Math.random()-0.5)*14*sh;
+
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    ctx.translate(ox,oy);
+
+    // far haze behind everything
+    var bg = ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#07070a'); bg.addColorStop(0.5,'#0d0c0a'); bg.addColorStop(1,'#06050a');
+    ctx.fillStyle = bg; ctx.fillRect(-20,-20,W+40,H+40);
+
+    updateTorches();
+    drawCorridor();
+
+    // depth: the far end falls away into warm dark
+    var dk = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W,H)*0.42);
+    dk.addColorStop(0,'rgba(8,6,4,0.86)');
+    dk.addColorStop(0.55,'rgba(10,7,5,0.34)');
+    dk.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = dk; ctx.fillRect(0,0,W,H);
+
+    // warm light down the tunnel: the far end glows instead of ending in black
+    var hr = Math.min(W,H)*0.30;
+    var hz = ctx.createRadialGradient(cx, cy, 0, cx, cy, hr);
+    hz.addColorStop(0,'rgba(255,158,78,' + (0.34 + 0.10*S.glow) + ')');
+    hz.addColorStop(0.45,'rgba(170,88,40,0.10)');
+    hz.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = hz; ctx.fillRect(cx-hr, cy-hr, hr*2, hr*2);
+
+    // torches
+    ctx.globalCompositeOperation = 'lighter';
+    var tnow = performance.now()/1000;
+    for(var i=0;i<TORCH.length;i++){
+      var t = TORCH[i];
+      var tz = t.z;
+      if(tz < 0.9) continue;
+      var gxp = px(t.s*(WALL_X-0.06), tz), gyp = py(-0.16, tz);
+      var rad = Math.min(f*1.5/tz, Math.max(W,H)*0.95);
+      var fl = 0.82 + 0.18*Math.sin(tnow*11 + t.ph) + 0.08*Math.sin(tnow*23 + t.ph*2);
+      var g1 = ctx.createRadialGradient(gxp, gyp, 0, gxp, gyp, rad);
+      var tI = Math.min(1, 4.5/tz);
+      g1.addColorStop(0,   'rgba(255,200,130,' + (0.72*fl*tI) + ')');
+      g1.addColorStop(0.28,'rgba(255,132,48,'  + (0.26*fl*tI) + ')');
+      g1.addColorStop(0.62,'rgba(150,58,12,'   + (0.10*fl*tI) + ')');
+      g1.addColorStop(1,   'rgba(90,30,0,0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(gxp-rad, gyp-rad, rad*2, rad*2);
+      // the flame itself
+      var fr = Math.max(2.2, f*0.030/tz);
+      ctx.fillStyle = 'rgba(255,225,170,' + (0.85*fl) + ')';
+      ctx.beginPath(); ctx.arc(gxp, gyp, fr, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // colour grade: warm the stone, cool the shadow, so it reads as torchlight not as beige
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.fillStyle = 'rgba(255,138,54,0.13)';
+    ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // slabs, far to near, with the player square in its own depth order
+    var list = S.walls.slice().sort(function(a,b){ return b.z - a.z; });
+    var drewPlayer = false, target = null;
+    for(var i2=0;i2<list.length;i2++){
+      var w = list[i2];
+      if(!w.done && (!target || w.z < target.z)) target = w;
+      if(!drewPlayer && w.z <= PLAYER_Z){ drawPlayerSquare(cx, cy, f); drewPlayer = true; }
+      if(w.z <= Z_NEAR || w.z > 60) continue;
+      drawSlab(w);
+    }
+    if(!drewPlayer) drawPlayerSquare(cx, cy, f);
+    if(target && target.z > PLAYER_Z + 0.05 && target.z < 34) drawTargetBox(target);
+
+    if(S.mode==='run'){
+      var bs = 40, bx = cx - bs/2, by = H - 62;
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, bs, bs);
+      ctx.fillStyle = 'rgba(92,225,255,0.45)';
+      ctx.fillRect(bx + bs/2 - 0.5, by, 1, bs);
+      ctx.fillRect(bx, by + bs/2 - 0.5, bs, 1);
+      ctx.fillStyle = 'rgba(92,225,255,0.9)';
+      ctx.beginPath();
+      ctx.arc(bx + bs/2 + clamp(S.tiltSmooth,-1,1)*bs/2, by + bs/2 - clamp(S.tiltSmoothY,-1,1)*bs/2, 2.6, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    if(S.flash && S.flash.t > 0){
+      var ft = S.flash.t;
+      var zn = PLAYER_Z, fx1 = projX(clamp(S.flash.gx - S.flash.gw, -WALL_X, WALL_X), zn, cx, f);
+      var fx2 = projX(clamp(S.flash.gx + S.flash.gw, -WALL_X, WALL_X), zn, cx, f);
+      var fy1 = projY(clamp(S.flash.gy - S.flash.gh, CEIL_Y, FLOOR_Y), zn, cy, f);
+      var fy2 = projY(clamp(S.flash.gy + S.flash.gh, CEIL_Y, FLOOR_Y), zn, cy, f);
+      var grow = (1-ft) * 40;
+      var col = S.flash.ok ? '124,255,201' : '255,95,109';
+      ctx.strokeStyle = 'rgba(' + col + ',' + (0.85*ft) + ')';
+      ctx.lineWidth = 3 + 10*ft;
+      ctx.strokeRect(fx1-grow, fy1-grow, (fx2-fx1)+grow*2, (fy2-fy1)+grow*2);
+      ctx.fillStyle = 'rgba(' + col + ',' + (0.10*ft) + ')';
+      ctx.fillRect(fx1-grow, fy1-grow, (fx2-fx1)+grow*2, (fy2-fy1)+grow*2);
+    }
+
+    ctx.restore();
+
+    if(S.hitFlash > 0.01){ ctx.fillStyle = 'rgba(255,60,80,' + (0.28*S.hitFlash) + ')'; ctx.fillRect(0,0,W,H); }
+    if(S.grain !== false && GRAINP){
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = GRAINP;
+      ctx.fillRect(0,0,W,H);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    var vv = ctx.createRadialGradient(cx,cy, Math.min(W,H)*0.24, cx,cy, Math.max(W,H)*0.80);
+    vv.addColorStop(0,'rgba(0,0,0,0)'); vv.addColorStop(1,'rgba(0,0,0,0.58)');
+    ctx.fillStyle = vv; ctx.fillRect(0,0,W,H);
+  }
+
+  // ---------- loop ----------
+  var last = 0;
+  function frame(ts){
+    requestAnimationFrame(frame);
+    var dt = last ? Math.min(0.05, (ts-last)/1000) : 0.016;
+    last = ts;
+    if(S.mode==='paused') return;
+    try { update(dt); render(); diagTick(); sensorUI(); } catch(err){}
+  }
+
+  // ---------- buttons ----------
+  el('btnStart').addEventListener('click', function(){ startRun(false); });
+  el('btnAgain').addEventListener('click', function(){ startRun(true); });
+  el('btnInvertX').addEventListener('click', function(){
+    MAP.invX = !MAP.invX; savePrefs(); syncInvertLabels();
+    toast(MAP.invX ? 'الميل الأفقي اتقلب' : 'الميل الأفقي رجع');
+  });
+  el('btnInvertY').addEventListener('click', function(){
+    MAP.invY = !MAP.invY; savePrefs(); syncInvertLabels();
+    toast(MAP.invY ? 'الميل الرأسي اتقلب' : 'الميل الرأسي رجع');
+  });
+  el('btnCenter').addEventListener('click', recenter);
+  el('btnSound').addEventListener('click', function(){
+    AUD.on = !AUD.on;
+    audioInit();
+    this.textContent = AUD.on ? 'صوت' : 'صامت';
+    this.classList.toggle('act', !AUD.on);
+    if(AUD.master) AUD.master.gain.setTargetAtTime(AUD.on ? 0.85 : 0, AUD.ctx.currentTime, 0.05);
+    if(!AUD.on) audioBed(0);
+  });
+  el('btnSkipCal').addEventListener('click', function(){ endCalibration(true); });
+  el('sens').addEventListener('input', function(){
+    MAP.sens = clamp((parseFloat(this.value)||100)/100, 0.3, 3);
+    el('sensVal').textContent = String(Math.round(MAP.sens*100));
+    savePrefs();
+  });
+  el('sens').addEventListener('change', function(){
+    toast('حساسية ' + Math.round(MAP.sens*100) + '%');
+  });
+  var diagOn = false;
+  el('btnDiag').addEventListener('click', function(){
+    diagOn = !diagOn;
+    el('diag').classList.toggle('on', diagOn);
+    this.classList.toggle('act', diagOn);
+    diagTick();
+  });
+  function diagTick(){
+    if(!diagOn) return;
+    var now = performance.now();
+    if(now - (diagTick._t||0) < 120) return;
+    diagTick._t = now;
+    var age = Math.round(now - Math.max(S.motionAt||0, S.orientAt||0));
+    var f = function(v,n){ return ((v>=0)?'+':'') + (v||0).toFixed(n); };
+    el('diag').textContent = [
+      'src ' + lastSrc + '  ev ' + S.evRate + '/s  age ' + age + 'ms  ' + W + 'x' + H + ' @' + DPR,
+      'g    x ' + f(gravity.x,2) + '  y ' + f(gravity.y,2) + '  z ' + f(gravity.z,2),
+      'b/g  ' + f(S.beta,1) + '  ' + f(S.gamma,1) + '   roll ' + f(rollNow,1) + '  pitch ' + f(pitchNow,1),
+      'neutral ' + f(MAP.roll0,1) + ' / ' + f(MAP.pitch0,1) + '   d ' + f(S.dRoll,1) + ' / ' + f(S.dPitch,1),
+      'span R ' + MAP.spanR.toFixed(1) + ' L ' + MAP.spanL.toFixed(1) + ' U ' + MAP.spanU.toFixed(1) + ' D ' + MAP.spanD.toFixed(1) + '  dead ' + DEAD,
+      'sens ' + MAP.sens.toFixed(2) + '  invX ' + (MAP.invX?1:0) + '  invY ' + (MAP.invY?1:0),
+      'v ' + f(S.tiltRaw,2) + ' / ' + f(S.tiltRawY,2) + '   px ' + f(S.px,2) + '  py ' + f(S.py,2) + '  ' + S.inputMode,
+      'cal ' + CAL.phase + (CAL.weak?' weak':'') + (CAL.noSensor?' nosensor':'')
+    ].join('\n');
+  }
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden && S.mode==='run'){ S.mode = 'paused'; }
+    else if(!document.hidden && S.mode==='paused'){ S.mode = 'run'; last = 0; }
+  });
+
+  // ---------- test hooks ----------
+  window.__DBG = {
+    cfg: CFG,
+    start: function(){ startRun(false); },
+    restart: function(){ startRun(true); },
+    cal: function(){ beginCalibration(); },
+    calState: function(){ return {phase:CAL.phase, roll0:CAL.roll0, pitch0:CAL.pitch0,
+              peakR:CAL.peakR, peakL:CAL.peakL, peakU:CAL.peakU, peakD:CAL.peakD,
+              spanR:MAP.spanR, spanL:MAP.spanL, spanU:MAP.spanU, spanD:MAP.spanD,
+              sens:MAP.sens, ready:MAP.ready, noSensor:CAL.noSensor, weak:CAL.weak}; },
+    setRoll: function(r){ rollNow = r; FR.reset(); if(!MAP.ready) MAP.ready = true; updateTilt(); },
+    setPitch: function(p){ pitchNow = p; FP.reset(); if(!MAP.ready) MAP.ready = true; updateTilt(); },
+    setTilt: function(r,p){ rollNow = r; FR.reset(); if(p!==undefined){ pitchNow = p; FP.reset(); } if(!MAP.ready) MAP.ready = true; updateTilt(); },
+    filter: function(on){ S.noFilter = !on; FR.reset(); FP.reset(); },
+    raw: function(){ return {roll:rollNow, pitch:pitchNow, rollF:S.rollF, pitchF:S.pitchF, px:S.px, py:S.py}; },
+    tick: function(dt){ update(dt===undefined?0.016:dt); },
+    freeze: function(v){ S.freeze = !!v; },
+    hud: function(){ syncHud(); },
+    render: function(){ render(); },
+    map: MAP,
+    diag: function(on){ el('btnDiag').click(); return diagOn; },
+    recenter: recenter,
+    state: function(){
+      return {mode:S.mode, score:S.score, best:S.best, lives:S.lives, px:S.px, py:S.py,
+              speed:S.speed, gap:S.gap, gapY:S.gapY, walls:S.walls.length, runT:S.runT,
+              tiltRaw:S.tiltRaw, tiltRawY:S.tiltRawY, dRoll:S.dRoll, dPitch:S.dPitch,
+              inputMode:S.inputMode, spanR:MAP.spanR, spanL:MAP.spanL,
+              spanU:MAP.spanU, spanD:MAP.spanD, sens:MAP.sens,
+              next: (function(){ var n=null; for(var i=0;i<S.walls.length;i++){ var w=S.walls[i]; if(!w.done && (!n || w.z<n.z)) n=w; } return n?{z:n.z,gx:n.gx,gy:n.gy,gw:n.gw,gh:n.gh}:null; })()};
+    }
+  };
+
+  if(LOOK.hideStartBtn){
+    var _sb = el('btnStart'); if(_sb) _sb.style.display = 'none';
+    var _ov = el('ovStart');
+    if(_ov) _ov.addEventListener('click', function(){ if(S.mode === 'start') startRun(false); });
+  }
+
+  // ---------- installable app ----------
+  window.__BIP = false;
+  window.addEventListener('beforeinstallprompt', function(){ window.__BIP = true; });
+  window.addEventListener('appinstalled', function(){ window.__INSTALLED = true; });
+
+  GRAINP = ctx.createPattern(GRAIN,'repeat');
+  loadPrefs();
+  resize();
+  resetWorld();
+  syncHud();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
