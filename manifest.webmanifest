@@ -1,0 +1,21 @@
+{
+  "name": "ميل",
+  "short_name": "ميل",
+  "lang": "ar",
+  "dir": "rtl",
+  "description": "ميل الموبايل يمين وشمال وعدّي من فتحة كل حيطة.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen"],
+  "orientation": "any",
+  "background_color": "#05080f",
+  "theme_color": "#05080f",
+  "categories": ["games"],
+  "icons": [
+    {"src": "icon-192-066e33e6.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512-193f005d.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512-193f005d.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "id": "./"
+}
